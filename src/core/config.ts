@@ -136,6 +136,23 @@ const compactionSchema = z.object({
   microcompactKeepRecent: z.number().default(3),
 })
 
+const strategySchema = z.object({
+  enabled: z.boolean().default(true),
+  mode: z.enum(['manual', 'assisted', 'autonomous']).default('assisted'),
+  profile: z.enum(['scalping', 'intraday', 'swing', 'position']).default('intraday'),
+  riskLevel: z.enum(['low', 'medium', 'high']).default('medium'),
+  maxConcurrentPositions: z.number().int().min(1).max(20).default(3),
+  maxPositionSizePct: z.number().min(0.1).max(100).default(10),
+  dailyLossLimitPct: z.number().min(0.1).max(100).default(3),
+  stopLossPct: z.number().min(0.1).max(100).default(1.5),
+  takeProfitPct: z.number().min(0).max(100).default(4),
+  preferredExchanges: z.array(z.string()).default(['binance', 'bybit', 'okx']),
+  allowedSymbols: z.array(z.string()).default([]),
+  notes: z.string().max(2000).default(''),
+})
+
+export type StrategyConfig = z.infer<typeof strategySchema>
+
 const activeHoursSchema = z.object({
   start: z.string().regex(/^\d{1,2}:\d{2}$/, 'Expected HH:MM format'),
   end: z.string().regex(/^\d{1,2}:\d{2}$/, 'Expected HH:MM format'),
@@ -201,6 +218,8 @@ export const webSubchannelSchema = z.object({
   agentSdk: agentSdkOverrideSchema.optional(),
   /** Tool names to disable in addition to the global disabled list. */
   disabledTools: z.array(z.string()).optional(),
+  /** Optional list of skill IDs applied to this channel at runtime. */
+  skillIds: z.array(z.string()).optional(),
 })
 
 export const webSubchannelsSchema = z.array(webSubchannelSchema)
@@ -246,6 +265,13 @@ export const accountConfigSchema = z.object({
   apiKey: z.string().optional(),
   apiSecret: z.string().optional(),
   password: z.string().optional(),
+  walletAddress: z.string().optional(),
+  privateKey: z.string().optional(),
+  signerAddress: z.string().optional(),
+  vaultAddress: z.string().optional(),
+  accountIndex: z.number().int().nonnegative().optional(),
+  apiKeyIndex: z.number().int().nonnegative().optional(),
+  apiUrl: z.string().optional(),
   guards: z.array(guardConfigSchema).default([]),
 })
 
@@ -263,6 +289,7 @@ export type Config = {
   securities: z.infer<typeof securitiesSchema>
   openbb: z.infer<typeof openbbSchema>
   compaction: z.infer<typeof compactionSchema>
+  strategy: z.infer<typeof strategySchema>
   aiProvider: z.infer<typeof aiProviderSchema>
   heartbeat: z.infer<typeof heartbeatSchema>
   connectors: z.infer<typeof connectorsSchema>
@@ -300,7 +327,7 @@ async function parseAndSeed<T>(filename: string, schema: z.ZodType<T>, raw: unkn
 }
 
 export async function loadConfig(): Promise<Config> {
-  const files = ['engine.json', 'agent.json', 'crypto.json', 'securities.json', 'openbb.json', 'compaction.json', 'ai-provider-manager.json', 'heartbeat.json', 'connectors.json', 'news-collector.json', 'tools.json'] as const
+  const files = ['engine.json', 'agent.json', 'crypto.json', 'securities.json', 'openbb.json', 'compaction.json', 'ai-provider-manager.json', 'strategy.json', 'heartbeat.json', 'connectors.json', 'news-collector.json', 'tools.json'] as const
   const raws = await Promise.all(files.map((f) => loadJsonFile(f)))
 
   // TODO: remove all migration blocks before v1.0 — no stable release yet, breaking changes are fine
@@ -325,7 +352,7 @@ export async function loadConfig(): Promise<Config> {
   }
 
   // ---------- Migration: consolidate old telegram.json + engine port fields ----------
-  const connectorsRaw = raws[8] as Record<string, unknown> | undefined
+  const connectorsRaw = raws[9] as Record<string, unknown> | undefined
   if (connectorsRaw === undefined) {
     const oldTelegram = await loadJsonFile('telegram.json')
     const oldEngine = raws[0] as Record<string, unknown> | undefined
@@ -342,7 +369,7 @@ export async function loadConfig(): Promise<Config> {
       await mkdir(CONFIG_DIR, { recursive: true })
       await writeFile(resolve(CONFIG_DIR, 'engine.json'), JSON.stringify(cleanEngine, null, 2) + '\n')
     }
-    raws[8] = Object.keys(migrated).length > 0 ? migrated : undefined
+    raws[9] = Object.keys(migrated).length > 0 ? migrated : undefined
   }
 
   return {
@@ -353,10 +380,11 @@ export async function loadConfig(): Promise<Config> {
     openbb:        await parseAndSeed(files[4], openbbSchema, raws[4]),
     compaction:    await parseAndSeed(files[5], compactionSchema, raws[5]),
     aiProvider:    await parseAndSeed(files[6], aiProviderSchema, raws[6]),
-    heartbeat:     await parseAndSeed(files[7], heartbeatSchema, raws[7]),
-    connectors:    await parseAndSeed(files[8], connectorsSchema, raws[8]),
-    newsCollector: await parseAndSeed(files[9], newsCollectorSchema, raws[9]),
-    tools:         await parseAndSeed(files[10], toolsSchema, raws[10]),
+    strategy:      await parseAndSeed(files[7], strategySchema, raws[7]),
+    heartbeat:     await parseAndSeed(files[8], heartbeatSchema, raws[8]),
+    connectors:    await parseAndSeed(files[9], connectorsSchema, raws[9]),
+    newsCollector: await parseAndSeed(files[10], newsCollectorSchema, raws[10]),
+    tools:         await parseAndSeed(files[11], toolsSchema, raws[11]),
   }
 }
 
@@ -518,6 +546,16 @@ export async function readToolsConfig() {
   }
 }
 
+/** Read strategy config from disk (called per-request for hot-reload). */
+export async function readStrategyConfig(): Promise<StrategyConfig> {
+  try {
+    const raw = JSON.parse(await readFile(resolve(CONFIG_DIR, 'strategy.json'), 'utf-8'))
+    return strategySchema.parse(raw)
+  } catch {
+    return strategySchema.parse({})
+  }
+}
+
 // ==================== AI Backend Helpers ====================
 
 export type AIBackend = 'claude-code' | 'vercel-ai-sdk' | 'agent-sdk'
@@ -547,6 +585,7 @@ const sectionSchemas: Record<ConfigSection, z.ZodTypeAny> = {
   securities: securitiesSchema,
   openbb: openbbSchema,
   compaction: compactionSchema,
+  strategy: strategySchema,
   aiProvider: aiProviderSchema,
   heartbeat: heartbeatSchema,
   connectors: connectorsSchema,
@@ -561,6 +600,7 @@ const sectionFiles: Record<ConfigSection, string> = {
   securities: 'securities.json',
   openbb: 'openbb.json',
   compaction: 'compaction.json',
+  strategy: 'strategy.json',
   aiProvider: 'ai-provider-manager.json',
   heartbeat: 'heartbeat.json',
   connectors: 'connectors.json',

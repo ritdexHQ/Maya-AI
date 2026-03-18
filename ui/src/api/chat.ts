@@ -1,6 +1,8 @@
 import { headers } from './client'
 import type { ChatHistoryItem } from './types'
 
+export type ChatMode = 'fast' | 'quality' | 'thinking'
+
 // ==================== Stream event types ====================
 
 export type ChatStreamEvent =
@@ -21,11 +23,18 @@ export const chatApi = {
     message: string,
     channelId?: string,
     signal?: AbortSignal,
+    mode: ChatMode = 'quality',
+    skillIds?: string[],
   ): AsyncGenerator<ChatStreamEvent> {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ message, ...(channelId ? { channelId } : {}) }),
+      body: JSON.stringify({
+        message,
+        mode,
+        ...(channelId ? { channelId } : {}),
+        ...(skillIds?.length ? { skillIds } : {}),
+      }),
       signal,
     })
     if (!res.ok) {

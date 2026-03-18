@@ -9,6 +9,7 @@ export interface ChannelListItem {
   vercelAiSdk?: VercelAiSdkOverride
   agentSdk?: AgentSdkOverride
   disabledTools?: string[]
+  skillIds?: string[]
 }
 
 export const channelsApi = {

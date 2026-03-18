@@ -31,6 +31,8 @@ interface ToolGroup {
 export function ToolsPage() {
   const [inventory, setInventory] = useState<ToolInfo[]>([])
   const [disabled, setDisabled] = useState<Set<string>>(new Set())
+  const [cexPresets, setCexPresets] = useState<string[]>([])
+  const [dexPresets, setDexPresets] = useState<string[]>([])
   const [loaded, setLoaded] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
@@ -40,6 +42,14 @@ export function ToolsPage() {
       setDisabled(new Set(res.disabled))
       setLoaded(true)
     }).catch(() => {})
+
+    api.trading.loadExchangePresets().then((res) => {
+      setCexPresets(res.cex)
+      setDexPresets(res.dex)
+    }).catch(() => {
+      setCexPresets([])
+      setDexPresets([])
+    })
   }, [])
 
   const groups = useMemo<ToolGroup[]>(() => {
@@ -110,6 +120,7 @@ export function ToolsPage() {
           <EmptyState title="No tools registered." description="Tools will appear here when the engine starts." />
         ) : (
           <div className="max-w-[720px] space-y-2">
+            <ExchangePresetCard cex={cexPresets} dex={dexPresets} />
             {groups.map((g) => (
               <ToolGroupCard
                 key={g.key}
@@ -123,6 +134,43 @@ export function ToolsPage() {
             ))}
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+function ExchangePresetCard({ cex, dex }: { cex: string[]; dex: string[] }) {
+  if (cex.length === 0 && dex.length === 0) return null
+
+  return (
+    <div className="border border-border rounded-lg overflow-hidden">
+      <div className="px-4 py-2.5 bg-bg-secondary border-b border-border">
+        <h3 className="text-sm font-medium text-text">Exchange Presets</h3>
+        <p className="text-[11px] text-text-muted mt-0.5">Available exchange shortcuts used in trading setup.</p>
+      </div>
+      <div className="px-4 py-3 space-y-3">
+        <div>
+          <p className="text-[11px] uppercase tracking-wide text-text-muted mb-1.5">CEX</p>
+          <div className="flex flex-wrap gap-1.5">
+            {cex.map((x) => (
+              <span key={`cex-${x}`} className="px-2 py-1 rounded-md border border-[#93c5fd] bg-[#dbeafe] text-[#1d4ed8] text-[11px] font-medium">
+                {x}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-[11px] uppercase tracking-wide text-text-muted mb-1.5">DEX</p>
+          <div className="flex flex-wrap gap-1.5">
+            {dex.length > 0 ? dex.map((x) => (
+              <span key={`dex-${x}`} className="px-2 py-1 rounded-md border border-[#5eead4] bg-[#ccfbf1] text-[#0f766e] text-[11px] font-medium">
+                {x}
+              </span>
+            )) : (
+              <span className="text-[11px] text-text-muted">No DEX presets configured.</span>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -5,6 +5,8 @@ import { useChat } from '../hooks/useChat'
 import { ChatMessage, ToolCallGroup, ThinkingIndicator, StreamingToolGroup } from '../components/ChatMessage'
 import { ChatInput } from '../components/ChatInput'
 import { ChannelConfigModal } from '../components/ChannelConfigModal'
+import type { ChatMode } from '../api/chat'
+import type { SkillInfo } from '../api/skills'
 
 interface ChatPageProps {
   onSSEStatus?: (connected: boolean) => void
@@ -15,8 +17,42 @@ export function ChatPage({ onSSEStatus }: ChatPageProps) {
   const [activeChannel, setActiveChannel] = useState('default')
   const [showScrollBtn, setShowScrollBtn] = useState(false)
   const [newMsgCount, setNewMsgCount] = useState(0)
+  const [channelModes, setChannelModes] = useState<Record<string, ChatMode>>(() => {
+    try {
+      const raw = localStorage.getItem('maya-chat-modes')
+      if (!raw) return {}
+      const parsed = JSON.parse(raw) as Record<string, ChatMode>
+      return parsed && typeof parsed === 'object' ? parsed : {}
+    } catch {
+      return {}
+    }
+  })
+  const [channelSkills, setChannelSkills] = useState<Record<string, string[]>>(() => {
+    try {
+      const raw = localStorage.getItem('maya-chat-skills')
+      if (!raw) return {}
+      const parsed = JSON.parse(raw) as Record<string, string[]>
+      return parsed && typeof parsed === 'object' ? parsed : {}
+    } catch {
+      return {}
+    }
+  })
+  const [availableSkills, setAvailableSkills] = useState<SkillInfo[]>([])
 
-  const { messages, streamSegments, isWaiting, send, abort } = useChat({
+  const chatMode = channelModes[activeChannel] ?? 'quality'
+  const activeSkillIds = activeChannel === 'default'
+    ? (channelSkills.default ?? [])
+    : (channels.find((ch) => ch.id === activeChannel)?.skillIds ?? [])
+
+  const setChatMode = useCallback((mode: ChatMode) => {
+    setChannelModes((prev) => {
+      const next = { ...prev, [activeChannel]: mode }
+      try { localStorage.setItem('maya-chat-modes', JSON.stringify(next)) } catch { /* ignore */ }
+      return next
+    })
+  }, [activeChannel])
+
+  const { messages, streamSegments, isWaiting, send, pushLocalNotice, abort } = useChat({
     channel: activeChannel,
     onSSEStatus: activeChannel === 'default' ? onSSEStatus : undefined,
   })
@@ -79,6 +115,7 @@ export function ChatPage({ onSSEStatus }: ChatPageProps) {
   // Load channels list on mount
   useEffect(() => {
     api.channels.list().then(({ channels: ch }) => setChannels(ch)).catch(() => {})
+    api.skills.list().then(({ skills }) => setAvailableSkills(skills)).catch(() => {})
   }, [])
 
   // Cleanup abort on unmount
@@ -127,6 +164,134 @@ export function ChatPage({ onSSEStatus }: ChatPageProps) {
       console.error('Failed to delete channel:', err)
     }
   }, [activeChannel, switchToChannel])
+
+  const handleSlashCommand = useCallback(async (raw: string): Promise<boolean> => {
+    const text = raw.trim()
+    if (!text.startsWith('/')) return false
+
+    const [command, ...args] = text.split(/\s+/)
+    if (command === '/mode') {
+      const mode = args[0] as ChatMode | undefined
+      if (mode === 'fast' || mode === 'quality' || mode === 'thinking') {
+        setChatMode(mode)
+        pushLocalNotice(`Chat mode set to ${mode.toUpperCase()} for channel #${activeChannel}.`)
+      } else {
+        pushLocalNotice('Usage: /mode fast | /mode quality | /mode thinking')
+      }
+      return true
+    }
+
+    if (command === '/list') {
+      const lines = channels.map((ch) => {
+        const mode = channelModes[ch.id] ?? 'quality'
+        const marker = ch.id === activeChannel ? ' (active)' : ''
+        return `#${ch.label} [${mode}]${marker}`
+      })
+      pushLocalNotice(`Channels:\n${lines.join('\n')}`)
+      return true
+    }
+
+    if (command === '/new') {
+      const id = `chat-${Date.now().toString(36)}`
+      const label = `Chat ${channels.filter((c) => c.id !== 'default').length + 1}`
+      try {
+        const { channel } = await api.channels.create({ id, label })
+        setChannels((prev) => [...prev, channel])
+        switchToChannel(channel.id)
+        pushLocalNotice(`Created and switched to #${channel.label}.`)
+      } catch (err) {
+        pushLocalNotice(err instanceof Error ? `Create channel failed: ${err.message}` : 'Create channel failed')
+      }
+      return true
+    }
+
+    if (command === '/help') {
+      pushLocalNotice('Commands: /mode fast|quality|thinking, /list, /new, /skill list, /skill use <id,id2>|none, /help')
+      return true
+    }
+
+    if (command === '/skill') {
+      const sub = (args[0] ?? '').toLowerCase()
+      if (sub === 'list') {
+        if (availableSkills.length === 0) {
+          pushLocalNotice('No skills available. Add markdown files in data/skills or reload the page.')
+          return true
+        }
+
+        const lines = availableSkills.map((s) => {
+          const active = activeSkillIds.includes(s.id) ? ' [active]' : ''
+          return `${s.id}${active} - ${s.summary}`
+        })
+        pushLocalNotice(`Skills:\n${lines.join('\n')}`)
+        return true
+      }
+
+      if (sub === 'use') {
+        const value = args.slice(1).join(' ').trim()
+        const normalized = value.toLowerCase() === 'none' || value === ''
+          ? []
+          : value
+              .split(',')
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean)
+
+        if (normalized.length > 0) {
+          const valid = new Set(availableSkills.map((s) => s.id))
+          const invalid = normalized.filter((id) => !valid.has(id))
+          if (invalid.length > 0) {
+            pushLocalNotice(`Unknown skill id(s): ${invalid.join(', ')}. Try /skill list`)
+            return true
+          }
+        }
+
+        if (activeChannel === 'default') {
+          setChannelSkills((prev) => {
+            const next = { ...prev, default: normalized }
+            try { localStorage.setItem('maya-chat-skills', JSON.stringify(next)) } catch { /* ignore */ }
+            return next
+          })
+        } else {
+          try {
+            const { channel } = await api.channels.update(activeChannel, {
+              skillIds: normalized.length > 0 ? normalized : undefined,
+            })
+            setChannels((prev) => prev.map((ch) => ch.id === channel.id ? channel : ch))
+          } catch (err) {
+            pushLocalNotice(err instanceof Error ? `Failed to set skills: ${err.message}` : 'Failed to set skills')
+            return true
+          }
+        }
+
+        pushLocalNotice(
+          normalized.length > 0
+            ? `Active skills for #${activeChannel}: ${normalized.join(', ')}`
+            : `Cleared skills for #${activeChannel}.`,
+        )
+        return true
+      }
+
+      pushLocalNotice('Usage: /skill list | /skill use <id,id2> | /skill use none')
+      return true
+    }
+
+    pushLocalNotice('Unknown command. Try /help')
+    return true
+  }, [activeChannel, activeSkillIds, availableSkills, channelModes, channels, pushLocalNotice, setChatMode, switchToChannel])
+
+  const handleSend = useCallback(async (text: string, mode: ChatMode) => {
+    const isCmd = await handleSlashCommand(text)
+    if (isCmd) return
+    await send(text, mode, activeChannel === 'default' ? activeSkillIds : undefined)
+  }, [activeChannel, activeSkillIds, handleSlashCommand, send])
+
+  const handleQuickAction = useCallback(async (template: 'placeOrder' | 'simulate' | 'guard') => {
+    const prompts: Record<typeof template, string> = {
+      placeOrder: 'Prepare a safe trading plan and draft a placeOrder workflow for the current market context. Do not execute without explicit confirmation.',
+      simulate: 'Run a risk simulation using simulatePriceChange for my open positions and summarize best/worst case.',
+      guard: 'Suggest and configure guard rules (max position size, cooldown, whitelist) suitable for my current account and strategy.',
+    }
+    await send(prompts[template], chatMode, activeChannel === 'default' ? activeSkillIds : undefined)
+  }, [activeChannel, activeSkillIds, chatMode, send])
 
   return (
     <div className="flex flex-col flex-1 min-h-0 max-w-[800px] mx-auto w-full">
@@ -266,7 +431,7 @@ export function ChatPage({ onSSEStatus }: ChatPageProps) {
         )}
 
         {/* Scrollable messages */}
-        <div ref={containerRef} className="h-full overflow-y-auto px-5 py-6">
+        <div ref={containerRef} className="h-full overflow-y-auto overflow-x-hidden ios-chat-scroll px-5 py-6">
         {messages.length === 0 && !isWaiting && (
           <div className="flex-1 flex flex-col items-center justify-center h-full gap-4 select-none">
             <div className="w-14 h-14 rounded-2xl bg-bg-secondary border border-border flex items-center justify-center text-accent">
@@ -318,6 +483,7 @@ export function ChatPage({ onSSEStatus }: ChatPageProps) {
                   timestamp={msg.timestamp}
                   isGrouped={isGrouped}
                   media={msg.media}
+                  onQuickAction={msg.role === 'assistant' ? handleQuickAction : undefined}
                 />
               </div>
             )
@@ -396,7 +562,12 @@ export function ChatPage({ onSSEStatus }: ChatPageProps) {
       )}
 
       {/* Input */}
-      <ChatInput disabled={isWaiting} onSend={send} />
+      <ChatInput
+        disabled={isWaiting}
+        mode={chatMode}
+        onModeChange={setChatMode}
+        onSend={handleSend}
+      />
 
       {/* Channel config modal */}
       {editingChannel && (

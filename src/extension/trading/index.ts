@@ -90,6 +90,9 @@ export {
   createAccountFromConfig,
   validatePlatformRefs,
 } from './platform-factory.js'
+export { HyperliquidPlatform } from './providers/dex/HyperliquidPlatform.js'
+export { AsterPlatform } from './providers/dex/AsterPlatform.js'
+export { LighterPlatform } from './providers/dex/LighterPlatform.js'
 
 // Factory (wiring)
 export { wireAccountTrading } from './factory.js'
@@ -105,3 +108,6 @@ export type { AlpacaAccountConfig } from './providers/alpaca/index.js'
 export { CcxtAccount } from './providers/ccxt/index.js'
 export { createCcxtProviderTools } from './providers/ccxt/index.js'
 export type { CcxtAccountConfig } from './providers/ccxt/index.js'
+export { HyperliquidAccount } from './providers/dex/HyperliquidAccount.js'
+export { AsterAccount } from './providers/dex/AsterAccount.js'
+export { LighterAccount } from './providers/dex/LighterAccount.js'

@@ -53,6 +53,18 @@ export const tradingApi = {
     return fetchJson('/api/trading/config')
   },
 
+  async loadExchangePresets(): Promise<{ exchanges: string[]; cex: string[]; dex: string[] }> {
+    const payload = await fetchJson<{ exchanges: string[]; cex?: string[]; dex?: string[] } | string[]>('/api/trading/config/exchange-presets')
+    if (Array.isArray(payload)) {
+      return { exchanges: payload, cex: payload, dex: [] }
+    }
+    return {
+      exchanges: payload.exchanges,
+      cex: payload.cex ?? payload.exchanges,
+      dex: payload.dex ?? [],
+    }
+  },
+
   async upsertPlatform(platform: PlatformConfig): Promise<PlatformConfig> {
     const res = await fetch(`/api/trading/config/platforms/${platform.id}`, {
       method: 'PUT',

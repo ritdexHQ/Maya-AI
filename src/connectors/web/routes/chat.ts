@@ -8,6 +8,7 @@ import type { AskOptions } from '../../../core/ai-provider-manager.js'
 import { SessionStore, toChatHistory } from '../../../core/session.js'
 import { readWebSubchannels } from '../../../core/config.js'
 import { resolveMediaPath } from '../../../core/media-store.js'
+import { buildSkillsPrompt } from '../../../core/skills.js'
 
 export interface SSEClient {
   id: string
@@ -20,12 +21,38 @@ interface ChatDeps {
   sseByChannel: Map<string, Map<string, SSEClient>>
 }
 
+type ChatMode = 'fast' | 'quality' | 'thinking'
+
+function applyChatMode(base: AskOptions, mode?: ChatMode): AskOptions {
+  if (!mode || mode === 'quality') {
+    return {
+      ...base,
+      maxHistoryEntries: Math.max(base.maxHistoryEntries ?? 0, 80),
+      historyPreamble: `${base.historyPreamble ?? ''}\n\nMode: QUALITY. Provide complete, practical answers with clear rationale.`.trim(),
+    }
+  }
+
+  if (mode === 'fast') {
+    return {
+      ...base,
+      maxHistoryEntries: 24,
+      historyPreamble: `${base.historyPreamble ?? ''}\n\nMode: FAST. Be concise, action-oriented, and avoid over-analysis.`.trim(),
+    }
+  }
+
+  return {
+    ...base,
+    maxHistoryEntries: Math.max(base.maxHistoryEntries ?? 0, 120),
+    historyPreamble: `${base.historyPreamble ?? ''}\n\nMode: THINKING. Reason carefully, compare alternatives, and then give the best recommendation.`.trim(),
+  }
+}
+
 /** Chat routes: POST /, GET /history, GET /events (SSE) */
 export function createChatRoutes({ ctx, sessions, sseByChannel }: ChatDeps) {
   const app = new Hono()
 
   app.post('/', async (c) => {
-    const body = await c.req.json() as { message?: string; channelId?: string }
+    const body = await c.req.json() as { message?: string; channelId?: string; mode?: ChatMode; skillIds?: string[] }
     const message = body.message?.trim()
     if (!message) return c.json({ error: 'message is required' }, 400)
 
@@ -46,14 +73,30 @@ export function createChatRoutes({ ctx, sessions, sseByChannel }: ChatDeps) {
         if (channel.provider) opts.provider = channel.provider
         if (channel.vercelAiSdk) opts.vercelAiSdk = channel.vercelAiSdk
         if (channel.agentSdk) opts.agentSdk = channel.agentSdk
+
+        const skillPrompt = buildSkillsPrompt(channel.skillIds)
+        if (skillPrompt) {
+          opts.systemPrompt = opts.systemPrompt
+            ? `${opts.systemPrompt}\n\n${skillPrompt}`
+            : skillPrompt
+        }
       }
     }
+
+    const transientSkillPrompt = buildSkillsPrompt(body.skillIds)
+    if (transientSkillPrompt) {
+      opts.systemPrompt = opts.systemPrompt
+        ? `${opts.systemPrompt}\n\n${transientSkillPrompt}`
+        : transientSkillPrompt
+    }
+
+    const askOptions = applyChatMode(opts, body.mode)
 
     const receivedEntry = await ctx.eventLog.append('message.received', {
       channel: 'web', to: channelId, prompt: message,
     })
 
-    const stream = ctx.agentCenter.askWithSession(message, session, opts)
+    const stream = ctx.agentCenter.askWithSession(message, session, askOptions)
 
     // Stream events directly on the POST response (reliable, same connection).
     // Also push to other SSE clients for multi-tab sync (best-effort).

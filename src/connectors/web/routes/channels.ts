@@ -33,6 +33,7 @@ export function createChannelsRoutes({ sessions, sseByChannel }: ChannelsDeps) {
       vercelAiSdk?: { provider: string; model: string; baseUrl?: string; apiKey?: string }
       agentSdk?: { model?: string; apiKey?: string; baseUrl?: string }
       disabledTools?: string[]
+      skillIds?: string[]
     }
 
     if (!body.id || !/^[a-z0-9-_]+$/.test(body.id)) {
@@ -62,6 +63,7 @@ export function createChannelsRoutes({ sessions, sseByChannel }: ChannelsDeps) {
         : {}),
       ...(body.agentSdk ? { agentSdk: body.agentSdk } : {}),
       ...(body.disabledTools?.length ? { disabledTools: body.disabledTools } : {}),
+      ...(body.skillIds?.length ? { skillIds: body.skillIds } : {}),
     }
 
     await writeWebSubchannels([...existing, newChannel])
@@ -87,6 +89,7 @@ export function createChannelsRoutes({ sessions, sseByChannel }: ChannelsDeps) {
       vercelAiSdk?: { provider: string; model: string; baseUrl?: string; apiKey?: string } | null
       agentSdk?: { model?: string; apiKey?: string; baseUrl?: string } | null
       disabledTools?: string[]
+      skillIds?: string[]
     }
 
     const existing = await readWebSubchannels()
@@ -109,6 +112,7 @@ export function createChannelsRoutes({ sessions, sseByChannel }: ChannelsDeps) {
         ? { agentSdk: body.agentSdk ?? undefined }
         : {}),
       ...(body.disabledTools !== undefined ? { disabledTools: body.disabledTools?.length ? body.disabledTools : undefined } : {}),
+      ...(body.skillIds !== undefined ? { skillIds: body.skillIds?.length ? body.skillIds : undefined } : {}),
     }
     existing[idx] = updated
     await writeWebSubchannels(existing)

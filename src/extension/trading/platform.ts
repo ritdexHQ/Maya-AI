@@ -15,6 +15,13 @@ export interface PlatformCredentials {
   apiKey?: string
   apiSecret?: string
   password?: string
+  walletAddress?: string
+  privateKey?: string
+  signerAddress?: string
+  vaultAddress?: string
+  accountIndex?: number
+  apiKeyIndex?: number
+  apiUrl?: string
 }
 
 export interface IPlatform {

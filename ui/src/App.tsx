@@ -39,13 +39,13 @@ export function App() {
   const location = useLocation()
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full min-h-0 app-shell overflow-hidden">
       <Sidebar
         sseConnected={sseConnected}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
-      <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-bg">
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-bg overflow-hidden">
         {/* Mobile header — visible only below md */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-bg-secondary shrink-0 md:hidden">
           <button
@@ -59,7 +59,7 @@ export function App() {
           </button>
           <span className="text-sm font-semibold text-text">Maya</span>
         </div>
-        <div key={location.pathname} className="page-fade-in flex-1 flex flex-col min-h-0">
+        <div key={location.pathname} className="page-fade-in flex-1 flex flex-col min-h-0 overflow-hidden">
           <Routes>
             <Route path="/" element={<ChatPage onSSEStatus={setSseConnected} />} />
             <Route path="/portfolio" element={<PortfolioPage />} />

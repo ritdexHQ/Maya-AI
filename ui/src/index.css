@@ -31,6 +31,31 @@ body,
   height: 100%;
 }
 
+html,
+body {
+  min-height: 100%;
+}
+
+/* Constrain app viewport and avoid body-level scroll conflicts on mobile Safari. */
+.app-shell {
+  height: 100dvh;
+  height: -webkit-fill-available;
+  overflow: hidden;
+}
+
+/* Dedicated scroll container behavior for iOS Safari chat panes. */
+.ios-chat-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* Keep chat input above iOS home indicator across Safari versions. */
+.chat-input-safe-area {
+  padding-bottom: max(1rem, constant(safe-area-inset-bottom));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 6px;

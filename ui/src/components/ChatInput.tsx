@@ -1,18 +1,21 @@
 import { useRef, useCallback, useState, type KeyboardEvent, type ChangeEvent } from 'react'
+import type { ChatMode } from '../api/chat'
 
 interface ChatInputProps {
   disabled: boolean
-  onSend: (message: string) => void
+  mode: ChatMode
+  onModeChange: (mode: ChatMode) => void
+  onSend: (message: string, mode: ChatMode) => void
 }
 
-export function ChatInput({ disabled, onSend }: ChatInputProps) {
+export function ChatInput({ disabled, mode, onModeChange, onSend }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [hasText, setHasText] = useState(false)
 
   const handleSend = useCallback(() => {
     const text = textareaRef.current?.value.trim()
     if (!text || disabled) return
-    onSend(text)
+    onSend(text, mode)
     if (textareaRef.current) {
       textareaRef.current.value = ''
       textareaRef.current.style.height = 'auto'
@@ -38,7 +41,12 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
   }, [])
 
   return (
-    <div className="px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0">
+    <div className="px-4 pt-2 chat-input-safe-area shrink-0">
+      <div className="max-w-[800px] mx-auto mb-1.5 flex items-center gap-1.5">
+        <ChatModeButton mode="fast" active={mode === 'fast'} onClick={onModeChange} />
+        <ChatModeButton mode="quality" active={mode === 'quality'} onClick={onModeChange} />
+        <ChatModeButton mode="thinking" active={mode === 'thinking'} onClick={onModeChange} />
+      </div>
       <div className="flex items-end gap-3 bg-bg-secondary border border-border rounded-2xl px-4 py-2.5 max-w-[800px] mx-auto transition-all duration-200 focus-within:border-accent/60 focus-within:shadow-[0_0_0_1px_rgba(88,166,255,0.15)] shadow-sm">
         <textarea
           ref={textareaRef}
@@ -76,5 +84,36 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
         </span>
       </div>
     </div>
+  )
+}
+
+function ChatModeButton({
+  mode,
+  active,
+  onClick,
+}: {
+  mode: ChatMode
+  active: boolean
+  onClick: (mode: ChatMode) => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onClick(mode)}
+      className={`px-2 py-1 rounded-md border text-[11px] capitalize transition-colors ${
+        active
+          ? 'border-accent bg-accent/10 text-accent'
+          : 'border-border text-text-muted hover:text-text hover:border-text-muted/40'
+      }`}
+      title={
+        mode === 'fast'
+          ? 'Faster response, concise reasoning'
+          : mode === 'quality'
+            ? 'Balanced depth and speed'
+            : 'Deeper reasoning with more analysis steps'
+      }
+    >
+      {mode}
+    </button>
   )
 }

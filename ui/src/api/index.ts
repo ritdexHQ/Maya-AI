@@ -12,6 +12,7 @@ import { openbbApi } from './openbb'
 import { devApi } from './dev'
 import { toolsApi } from './tools'
 import { channelsApi } from './channels'
+import { skillsApi } from './skills'
 export const api = {
   chat: chatApi,
   config: configApi,
@@ -23,6 +24,7 @@ export const api = {
   dev: devApi,
   tools: toolsApi,
   channels: channelsApi,
+  skills: skillsApi,
 }
 
 // Re-export all types for convenience

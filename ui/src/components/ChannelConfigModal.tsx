@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { api } from '../api'
 import type { ChannelListItem } from '../api/channels'
 import type { ToolInfo } from '../api/tools'
+import type { SkillInfo } from '../api/skills'
 
 interface ChannelConfigModalProps {
   channel: ChannelListItem
@@ -15,6 +16,8 @@ export function ChannelConfigModal({ channel, onClose, onSaved }: ChannelConfigM
   const [provider, setProvider] = useState(channel.provider ?? '')
   const [disabledTools, setDisabledTools] = useState<Set<string>>(new Set(channel.disabledTools ?? []))
   const [tools, setTools] = useState<ToolInfo[]>([])
+  const [skills, setSkills] = useState<SkillInfo[]>([])
+  const [selectedSkills, setSelectedSkills] = useState<Set<string>>(new Set(channel.skillIds ?? []))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -34,6 +37,7 @@ export function ChannelConfigModal({ channel, onClose, onSaved }: ChannelConfigM
 
   useEffect(() => {
     api.tools.load().then(({ inventory }) => setTools(inventory)).catch(() => {})
+    api.skills.list().then(({ skills }) => setSkills(skills)).catch(() => {})
   }, [])
 
   const handleSave = async () => {
@@ -64,6 +68,7 @@ export function ChannelConfigModal({ channel, onClose, onSaved }: ChannelConfigM
         vercelAiSdk: vercelAiSdk ?? (null as unknown as undefined),
         agentSdk: agentSdk ?? (null as unknown as undefined),
         disabledTools: disabledTools.size > 0 ? [...disabledTools] : undefined,
+        skillIds: selectedSkills.size > 0 ? [...selectedSkills] : undefined,
       })
       onSaved(updated)
     } catch (err) {
@@ -78,6 +83,15 @@ export function ChannelConfigModal({ channel, onClose, onSaved }: ChannelConfigM
       const next = new Set(prev)
       if (next.has(name)) next.delete(name)
       else next.add(name)
+      return next
+    })
+  }
+
+  const toggleSkill = (id: string) => {
+    setSelectedSkills((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
@@ -288,6 +302,51 @@ export function ChannelConfigModal({ channel, onClose, onSaved }: ChannelConfigM
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* Skills */}
+          <div>
+            <label className="block text-xs font-medium text-text-muted mb-2">
+              Skills
+              {selectedSkills.size > 0 && (
+                <span className="ml-2 text-text-muted/60">({selectedSkills.size} active)</span>
+              )}
+            </label>
+            {skills.length === 0 ? (
+              <p className="text-xs text-text-muted">No skills available.</p>
+            ) : (
+              <div className="space-y-2 max-h-56 overflow-y-auto">
+                {skills.map((skill) => {
+                  const checked = selectedSkills.has(skill.id)
+                  return (
+                    <label
+                      key={skill.id}
+                      className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-colors ${
+                        checked
+                          ? 'border-accent bg-accent/5'
+                          : 'border-border bg-bg-secondary/30 hover:border-accent/40'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSkill(skill.id)}
+                        className="mt-0.5 h-4 w-4 rounded border-border bg-bg-secondary text-accent focus:ring-accent"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-text">{skill.title}</span>
+                          <span className="text-[11px] px-1.5 py-0.5 rounded border border-border text-text-muted bg-bg">
+                            {skill.id}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-text-muted leading-5">{skill.summary}</p>
+                      </div>
+                    </label>
+                  )
+                })}
               </div>
             )}
           </div>

@@ -26,6 +26,7 @@ interface ChatMessageProps {
   /** True when this message follows another message of the same role — hides the label/avatar */
   isGrouped?: boolean
   media?: Array<{ type: string; url: string }>
+  onQuickAction?: (action: 'placeOrder' | 'simulate' | 'guard') => void
 }
 
 const COPY_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
@@ -59,7 +60,7 @@ function addCodeBlockWrappers(html: string): string {
   )
 }
 
-export function ChatMessage({ role, text, timestamp, isGrouped, media }: ChatMessageProps) {
+export function ChatMessage({ role, text, timestamp, isGrouped, media, onQuickAction }: ChatMessageProps) {
   const contentRef = useRef<HTMLDivElement>(null)
 
   const html = useMemo(() => {
@@ -142,6 +143,31 @@ export function ChatMessage({ role, text, timestamp, isGrouped, media }: ChatMes
         {media?.map((m, i) => (
           <img key={i} src={m.url} alt="" className="max-w-full rounded-lg mt-2" />
         ))}
+        {onQuickAction && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => onQuickAction('placeOrder')}
+              className="px-2 py-1 rounded-md border border-[#93c5fd] bg-[#dbeafe] text-[#1d4ed8] text-[11px] font-medium hover:brightness-95 transition"
+            >
+              Place Order
+            </button>
+            <button
+              type="button"
+              onClick={() => onQuickAction('simulate')}
+              className="px-2 py-1 rounded-md border border-[#5eead4] bg-[#ccfbf1] text-[#0f766e] text-[11px] font-medium hover:brightness-95 transition"
+            >
+              Simulate
+            </button>
+            <button
+              type="button"
+              onClick={() => onQuickAction('guard')}
+              className="px-2 py-1 rounded-md border border-border bg-bg-secondary text-text-muted text-[11px] font-medium hover:text-text transition"
+            >
+              Add Guard
+            </button>
+          </div>
+        )}
       </div>
       {timestamp && (
         <div className="text-[11px] text-text-muted mt-1 ml-8 opacity-0 group-hover:opacity-100 transition-opacity">

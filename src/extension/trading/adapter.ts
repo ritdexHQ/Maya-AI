@@ -16,6 +16,8 @@ import type { AccountManager } from './account-manager.js'
 import type { ITradingAccount } from './interfaces.js'
 import type { ITradingGit } from './git/interfaces.js'
 import type { GitState, OrderStatusUpdate } from './git/types.js'
+import { readStrategyConfig, writeConfigSection, loadTradingConfig } from '../../core/config.js'
+import { normalizeExchange } from './exchange-presets.js'
 
 // ==================== Resolver interface ====================
 
@@ -93,12 +95,178 @@ function getCompatContractId(input: Record<string, unknown>): string | undefined
   return undefined
 }
 
+async function resolveAccountExchange(accountId: string): Promise<string | undefined> {
+  const cfg = await loadTradingConfig()
+  const account = cfg.accounts.find((a) => a.id === accountId)
+  if (!account) return undefined
+  const platform = cfg.platforms.find((p) => p.id === account.platformId)
+  if (!platform || platform.type !== 'ccxt') return undefined
+  return normalizeExchange(platform.exchange)
+}
+
+async function evaluatePlaceOrderPolicy(
+  account: ITradingAccount,
+  accountId: string,
+  input: {
+    side?: 'buy' | 'sell'
+    symbol?: string
+    mayaId?: string
+    qty?: number
+    notional?: number
+    reduceOnly?: boolean
+  },
+): Promise<{ ok: boolean; reason?: string; strategyMode?: string; riskSnapshot?: Record<string, unknown> }> {
+  const strategy = await readStrategyConfig()
+  const side = input.side
+  const isNewRisk = side === 'buy' && !input.reduceOnly
+  const normalizedAllowedSymbols = new Set(
+    strategy.allowedSymbols.map((s) => s.trim().toUpperCase()).filter(Boolean),
+  )
+
+  if (!strategy.enabled) {
+    return { ok: false, reason: 'Strategy is disabled in settings. Enable strategy to allow trading operations.' }
+  }
+
+  if (strategy.mode === 'manual' && isNewRisk) {
+    return { ok: false, reason: 'Strategy mode is manual. New buy exposure is blocked for autonomous tools.' }
+  }
+
+  const accountExchange = await resolveAccountExchange(accountId)
+  if (isNewRisk && accountExchange && strategy.preferredExchanges.length > 0) {
+    const allowed = new Set(strategy.preferredExchanges.map((x) => normalizeExchange(x)))
+    if (!allowed.has(accountExchange)) {
+      return {
+        ok: false,
+        reason: `Exchange "${accountExchange}" is outside preferredExchanges strategy policy.`,
+      }
+    }
+  }
+
+  if (isNewRisk && normalizedAllowedSymbols.size > 0) {
+    const symbol = input.symbol?.trim().toUpperCase()
+    if (!symbol || !normalizedAllowedSymbols.has(symbol)) {
+      return {
+        ok: false,
+        reason: symbol
+          ? `Symbol "${symbol}" is outside allowedSymbols strategy policy.`
+          : 'allowedSymbols is configured, but order symbol is missing.',
+      }
+    }
+  }
+
+  if (!isNewRisk) return { ok: true, strategyMode: strategy.mode }
+
+  const [positions, accountInfo] = await Promise.all([
+    account.getPositions(),
+    account.getAccount(),
+  ])
+
+  const symbol = input.symbol
+  const hasExistingSymbol = !!symbol && positions.some((p) => p.contract.symbol === symbol)
+  if (!hasExistingSymbol && positions.length >= strategy.maxConcurrentPositions) {
+    return {
+      ok: false,
+      reason: `Max concurrent positions reached (${strategy.maxConcurrentPositions}).`,
+      riskSnapshot: { openPositions: positions.length, maxConcurrentPositions: strategy.maxConcurrentPositions },
+    }
+  }
+
+  const pnl = accountInfo.realizedPnL + accountInfo.unrealizedPnL
+  const equity = accountInfo.equity > 0 ? accountInfo.equity : 0
+  const lossPct = equity > 0 ? Math.max(0, (-pnl / equity) * 100) : 0
+  if (lossPct >= strategy.dailyLossLimitPct) {
+    return {
+      ok: false,
+      reason: `Daily loss limit reached (${lossPct.toFixed(2)}% >= ${strategy.dailyLossLimitPct}%).`,
+      riskSnapshot: {
+        lossPct: Number(lossPct.toFixed(4)),
+        dailyLossLimitPct: strategy.dailyLossLimitPct,
+      },
+    }
+  }
+
+  let orderNotional = input.notional
+  if (orderNotional == null && input.qty != null && input.mayaId) {
+    try {
+      const quote = await account.getQuote({ mayaId: input.mayaId })
+      orderNotional = quote.last * input.qty
+    } catch {
+      // Best effort. Skip this check if quote is unavailable.
+    }
+  }
+
+  if (orderNotional != null && equity > 0) {
+    const orderPct = (orderNotional / equity) * 100
+    if (orderPct > strategy.maxPositionSizePct) {
+      return {
+        ok: false,
+        reason: `Order size ${orderPct.toFixed(2)}% exceeds maxPositionSizePct ${strategy.maxPositionSizePct}%.`,
+        riskSnapshot: {
+          orderNotional: Number(orderNotional.toFixed(4)),
+          equity: Number(equity.toFixed(4)),
+          orderPct: Number(orderPct.toFixed(4)),
+          maxPositionSizePct: strategy.maxPositionSizePct,
+        },
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    strategyMode: strategy.mode,
+    riskSnapshot: {
+      openPositions: positions.length,
+      maxConcurrentPositions: strategy.maxConcurrentPositions,
+      dailyLossLimitPct: strategy.dailyLossLimitPct,
+      maxPositionSizePct: strategy.maxPositionSizePct,
+    },
+  }
+}
+
 // ==================== Tool factory ====================
 
 export function createTradingTools(resolver: AccountResolver) {
   const { accountManager } = resolver
 
   return {
+    // ==================== Strategy (query + mutation) ====================
+
+    getStrategySettings: tool({
+      description:
+        'Get current runtime trading strategy policy (mode, risk limits, preferred exchanges, symbol constraints).',
+      inputSchema: z.object({}),
+      execute: async () => readStrategyConfig(),
+    }),
+
+    updateStrategySettings: tool({
+      description:
+        'Update runtime trading strategy policy. All fields are optional; omitted fields keep current values.',
+      inputSchema: z.object({
+        enabled: z.boolean().optional(),
+        mode: z.enum(['manual', 'assisted', 'autonomous']).optional(),
+        profile: z.enum(['scalping', 'intraday', 'swing', 'position']).optional(),
+        riskLevel: z.enum(['low', 'medium', 'high']).optional(),
+        maxConcurrentPositions: z.number().int().min(1).max(20).optional(),
+        maxPositionSizePct: z.number().min(0.1).max(100).optional(),
+        dailyLossLimitPct: z.number().min(0.1).max(100).optional(),
+        stopLossPct: z.number().min(0.1).max(100).optional(),
+        takeProfitPct: z.number().min(0).max(100).optional(),
+        preferredExchanges: z.array(z.string()).optional(),
+        allowedSymbols: z.array(z.string()).optional(),
+        notes: z.string().max(2000).optional(),
+      }),
+      execute: async (patch) => {
+        const current = await readStrategyConfig()
+        const next = {
+          ...current,
+          ...patch,
+          preferredExchanges: patch.preferredExchanges?.map((x) => normalizeExchange(x)) ?? current.preferredExchanges,
+          allowedSymbols: patch.allowedSymbols?.map((x) => x.trim().toUpperCase()) ?? current.allowedSymbols,
+        }
+        return writeConfigSection('strategy', next)
+      },
+    }),
+
     // ==================== Discovery ====================
 
     listAccounts: tool({
@@ -621,7 +789,7 @@ NOTE: This stages the operation. Call tradingCommit + tradingPush to execute.`,
           .optional()
           .describe('One-Cancels-All group name'),
       }),
-      execute: (input) => {
+      execute: async (input) => {
         const source = input.source as string
         const mayaId = getCompatContractId(input as Record<string, unknown>)
         if (!mayaId) return { error: 'mayaId is required.' }
@@ -640,7 +808,27 @@ NOTE: This stages the operation. Call tradingCommit + tradingPush to execute.`,
         const extendedHours = input.extendedHours as boolean | undefined
         const parentId = input.parentId as string | undefined
         const ocaGroup = input.ocaGroup as string | undefined
-        const { id } = resolveOne(accountManager, source)
+        const { id, account } = resolveOne(accountManager, source)
+
+        const policy = await evaluatePlaceOrderPolicy(account, id, {
+          side,
+          symbol,
+          mayaId,
+          qty,
+          notional,
+          reduceOnly,
+        })
+        if (!policy.ok) {
+          return {
+            success: false,
+            error: policy.reason ?? 'Strategy policy rejected this order.',
+            strategy: {
+              mode: policy.strategyMode,
+              ...(policy.riskSnapshot ? { riskSnapshot: policy.riskSnapshot } : {}),
+            },
+          }
+        }
+
         const git = requireGit(resolver, id)
         return git.add({
           action: 'placeOrder',
@@ -818,11 +1006,57 @@ IMPORTANT: You must call tradingCommit first before pushing.`,
         const targets = resolveAccounts(accountManager, source)
         const results: Array<Record<string, unknown>> = []
 
-        for (const { id } of targets) {
+        for (const { id, account } of targets) {
           const git = resolver.getGit(id)
           if (!git) continue
           const status = git.status()
           if (!status.pendingMessage) continue
+
+          const pendingPlaceOrders = status.staged.filter((op) => op.action === 'placeOrder')
+          const blockedOperations: Array<Record<string, unknown>> = []
+
+          for (const op of pendingPlaceOrders) {
+            const symbol = typeof op.params.symbol === 'string' ? op.params.symbol : undefined
+            const side = op.params.side === 'buy' || op.params.side === 'sell' ? op.params.side : undefined
+            const mayaId = getCompatContractId(op.params)
+            const qty = typeof op.params.qty === 'number' ? op.params.qty : undefined
+            const notional = typeof op.params.notional === 'number' ? op.params.notional : undefined
+            const reduceOnly = typeof op.params.reduceOnly === 'boolean' ? op.params.reduceOnly : undefined
+
+            const policy = await evaluatePlaceOrderPolicy(account, id, {
+              side,
+              symbol,
+              mayaId,
+              qty,
+              notional,
+              reduceOnly,
+            })
+
+            if (!policy.ok) {
+              blockedOperations.push({
+                action: op.action,
+                symbol,
+                mayaId,
+                reason: policy.reason ?? 'Strategy policy rejected this order before push.',
+                strategy: {
+                  mode: policy.strategyMode,
+                  ...(policy.riskSnapshot ? { riskSnapshot: policy.riskSnapshot } : {}),
+                },
+              })
+            }
+          }
+
+          if (blockedOperations.length > 0) {
+            results.push({
+              source: id,
+              success: false,
+              blocked: true,
+              message: `Push blocked by strategy re-check (${blockedOperations.length} operation(s)).`,
+              blockedOperations,
+            })
+            continue
+          }
+
           const result = await git.push()
           results.push({ source: id, ...result })
         }

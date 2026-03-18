@@ -5,6 +5,12 @@ import {
   readAccountsConfig, writeAccountsConfig,
   platformConfigSchema, accountConfigSchema,
 } from '../../../core/config.js'
+import {
+  EXCHANGE_PRESETS,
+  CEX_EXCHANGE_PRESETS,
+  DEX_EXCHANGE_PRESETS,
+  normalizeExchange,
+} from '../../../extension/trading/exchange-presets.js'
 
 /** Mask a secret string: show last 4 chars, prefix with "****" */
 function mask(value: string | undefined): string | undefined {
@@ -13,9 +19,41 @@ function mask(value: string | undefined): string | undefined {
   return '****' + value.slice(-4)
 }
 
+function resolveMaskedValue<T extends Record<string, unknown>, K extends keyof T>(
+  body: T,
+  existing: T | undefined,
+  key: K,
+): void {
+  const value = body[key]
+  if (typeof value === 'string' && value.startsWith('****') && existing) {
+    body[key] = existing[key]
+  }
+}
+
 /** Trading config CRUD routes: platforms + accounts */
 export function createTradingConfigRoutes(ctx: EngineContext) {
   const app = new Hono()
+
+  app.get('/exchange-presets', async (c) => {
+    try {
+      const platforms = await readPlatformsConfig()
+      const configured = platforms
+        .filter((p): p is Extract<typeof p, { type: 'ccxt' }> => p.type === 'ccxt')
+        .map((p) => normalizeExchange(p.exchange))
+
+      const values = Array.from(new Set([...EXCHANGE_PRESETS, ...configured]))
+      const configuredDex = configured.filter((v) => DEX_EXCHANGE_PRESETS.includes(v as typeof DEX_EXCHANGE_PRESETS[number]))
+      const configuredCex = configured.filter((v) => !configuredDex.includes(v))
+
+      return c.json({
+        exchanges: values,
+        cex: Array.from(new Set([...CEX_EXCHANGE_PRESETS, ...configuredCex])),
+        dex: Array.from(new Set([...DEX_EXCHANGE_PRESETS, ...configuredDex])),
+      })
+    } catch (err) {
+      return c.json({ error: String(err) }, 500)
+    }
+  })
 
   // ==================== Read all ====================
 
@@ -31,6 +69,7 @@ export function createTradingConfigRoutes(ctx: EngineContext) {
         apiKey: mask(a.apiKey),
         apiSecret: mask(a.apiSecret),
         password: mask(a.password),
+        privateKey: mask(a.privateKey),
       }))
       return c.json({ platforms, accounts: maskedAccounts })
     } catch (err) {
@@ -103,9 +142,10 @@ export function createTradingConfigRoutes(ctx: EngineContext) {
       const accounts = await readAccountsConfig()
       const existing = accounts.find((a) => a.id === id)
       if (existing) {
-        if (body.apiKey && body.apiKey.startsWith('****')) body.apiKey = existing.apiKey
-        if (body.apiSecret && body.apiSecret.startsWith('****')) body.apiSecret = existing.apiSecret
-        if (body.password && body.password.startsWith('****')) body.password = existing.password
+        resolveMaskedValue(body, existing, 'apiKey')
+        resolveMaskedValue(body, existing, 'apiSecret')
+        resolveMaskedValue(body, existing, 'password')
+        resolveMaskedValue(body, existing, 'privateKey')
       }
 
       const validated = accountConfigSchema.parse(body)

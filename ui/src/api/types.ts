@@ -21,6 +21,7 @@ export interface WebChannel {
   vercelAiSdk?: VercelAiSdkOverride
   agentSdk?: AgentSdkOverride
   disabledTools?: string[]
+  skillIds?: string[]
 }
 
 // ==================== Chat ====================
@@ -64,11 +65,27 @@ export interface AIProviderConfig {
   apiKeys: { anthropic?: string; openai?: string; google?: string }
 }
 
+export interface StrategyConfig {
+  enabled: boolean
+  mode: 'manual' | 'assisted' | 'autonomous'
+  profile: 'scalping' | 'intraday' | 'swing' | 'position'
+  riskLevel: 'low' | 'medium' | 'high'
+  maxConcurrentPositions: number
+  maxPositionSizePct: number
+  dailyLossLimitPct: number
+  stopLossPct: number
+  takeProfitPct: number
+  preferredExchanges: string[]
+  allowedSymbols: string[]
+  notes: string
+}
+
 export interface AppConfig {
   aiProvider: AIProviderConfig
   engine: Record<string, unknown>
   agent: { evolutionMode: boolean; claudeCode: Record<string, unknown> }
   compaction: { maxContextTokens: number; maxOutputTokens: number }
+  strategy: StrategyConfig
   heartbeat: {
     enabled: boolean
     every: string
@@ -229,6 +246,13 @@ export interface AccountConfig {
   apiKey?: string
   apiSecret?: string
   password?: string
+  walletAddress?: string
+  privateKey?: string
+  signerAddress?: string
+  vaultAddress?: string
+  accountIndex?: number
+  apiKeyIndex?: number
+  apiUrl?: string
   guards: GuardEntry[]
 }
 

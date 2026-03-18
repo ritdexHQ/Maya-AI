@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { chatApi } from '../api/chat'
 import type { ChatStreamEvent } from '../api/chat'
+import type { ChatMode } from '../api/chat'
 import type { ToolCall, StreamingToolCall } from '../api/types'
 import { useSSE } from './useSSE'
 
@@ -100,7 +101,8 @@ export interface UseChatReturn {
   messages: DisplayItem[]
   streamSegments: StreamSegment[]
   isWaiting: boolean
-  send: (text: string) => Promise<void>
+  send: (text: string, mode?: ChatMode, skillIds?: string[]) => Promise<void>
+  pushLocalNotice: (text: string) => void
   abort: () => void
 }
 
@@ -149,7 +151,7 @@ export function useChat({ channel, onSSEStatus }: UseChatOptions): UseChatReturn
     return () => { abortRef.current?.abort() }
   }, [])
 
-  const send = useCallback(async (text: string) => {
+  const send = useCallback(async (text: string, mode: ChatMode = 'quality', skillIds?: string[]) => {
     setStreamSegments([])
     setMessages((prev) => [...prev, { kind: 'text', role: 'user', text, _id: nextId.current++ }])
     setIsWaiting(true)
@@ -163,7 +165,7 @@ export function useChat({ channel, onSSEStatus }: UseChatOptions): UseChatReturn
       let finalMedia: Array<{ type: string; url: string }> | undefined
       let segments: StreamSegment[] = []
 
-      for await (const event of chatApi.sendStreaming(text, ch, abort.signal)) {
+      for await (const event of chatApi.sendStreaming(text, ch, abort.signal, mode, skillIds)) {
         if (event.type === 'stream') {
           segments = reduceStreamEvent(segments, event.event)
           setStreamSegments(segments)
@@ -194,5 +196,12 @@ export function useChat({ channel, onSSEStatus }: UseChatOptions): UseChatReturn
 
   const abortFn = useCallback(() => { abortRef.current?.abort() }, [])
 
-  return { messages, streamSegments, isWaiting, send, abort: abortFn }
+  const pushLocalNotice = useCallback((text: string) => {
+    setMessages((prev) => [
+      ...prev,
+      { kind: 'text', role: 'notification', text, _id: nextId.current++ },
+    ])
+  }, [])
+
+  return { messages, streamSegments, isWaiting, send, pushLocalNotice, abort: abortFn }
 }

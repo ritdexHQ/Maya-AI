@@ -6,12 +6,42 @@ import type { IPlatform, PlatformCredentials } from './platform.js'
 import type { ITradingAccount } from './interfaces.js'
 import { CcxtPlatform } from './providers/ccxt/CcxtPlatform.js'
 import { AlpacaPlatform } from './providers/alpaca/AlpacaPlatform.js'
+import { HyperliquidPlatform } from './providers/dex/HyperliquidPlatform.js'
+import { AsterPlatform } from './providers/dex/AsterPlatform.js'
+import { LighterPlatform } from './providers/dex/LighterPlatform.js'
 import type { PlatformConfig, AccountConfig } from '../../core/config.js'
+
+function normalizeExchange(value: string): string {
+  return value.trim().toLowerCase()
+}
 
 /** Create an IPlatform from a parsed PlatformConfig. */
 export function createPlatformFromConfig(config: PlatformConfig): IPlatform {
   switch (config.type) {
-    case 'ccxt':
+    case 'ccxt': {
+      const exchange = normalizeExchange(config.exchange)
+      if (exchange === 'hyperliquid') {
+        return new HyperliquidPlatform({
+          id: config.id,
+          label: config.label,
+          sandbox: config.sandbox,
+          apiUrl: typeof config.options?.apiUrl === 'string' ? config.options.apiUrl : undefined,
+        })
+      }
+      if (exchange === 'aster') {
+        return new AsterPlatform({
+          id: config.id,
+          label: config.label,
+          apiUrl: typeof config.options?.apiUrl === 'string' ? config.options.apiUrl : undefined,
+        })
+      }
+      if (exchange === 'lighter') {
+        return new LighterPlatform({
+          id: config.id,
+          label: config.label,
+          apiUrl: typeof config.options?.apiUrl === 'string' ? config.options.apiUrl : undefined,
+        })
+      }
       return new CcxtPlatform({
         id: config.id,
         label: config.label,
@@ -21,6 +51,7 @@ export function createPlatformFromConfig(config: PlatformConfig): IPlatform {
         defaultMarketType: config.defaultMarketType,
         options: config.options,
       })
+    }
     case 'alpaca':
       return new AlpacaPlatform({
         id: config.id,
@@ -41,6 +72,13 @@ export function createAccountFromConfig(
     apiKey: accountConfig.apiKey,
     apiSecret: accountConfig.apiSecret,
     password: accountConfig.password,
+    walletAddress: accountConfig.walletAddress,
+    privateKey: accountConfig.privateKey,
+    signerAddress: accountConfig.signerAddress,
+    vaultAddress: accountConfig.vaultAddress,
+    accountIndex: accountConfig.accountIndex,
+    apiKeyIndex: accountConfig.apiKeyIndex,
+    apiUrl: accountConfig.apiUrl,
   }
   return platform.createAccount(credentials)
 }
