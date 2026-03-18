@@ -2,11 +2,11 @@
 header = """
 # Changelog
 
-All notable changes to Open Alice will be documented in this file.\n
+All notable changes to Maya AI will be documented in this file.\n
 """
 body = """
 {%- macro remote_url() -%}
-  https://github.com/TraderAlice/OpenAlice
+  https://github.com/MayaAI/MayaAI
 {%- endmacro -%}
 
 {% if version -%}

@@ -6,7 +6,7 @@
  * without HTTP overhead.
  */
 
-import { createExecutor, type QueryExecutor } from '@traderalice/opentypebb'
+import { createExecutor, type QueryExecutor } from '@maya-ai/opentypebb'
 
 let _executor: QueryExecutor | null = null
 

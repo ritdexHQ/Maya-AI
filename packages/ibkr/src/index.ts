@@ -1,5 +1,5 @@
 /**
- * @traderalice/ibkr — TypeScript port of IBKR TWS API v10.44.01
+ * @maya-ai/ibkr — TypeScript port of IBKR TWS API v10.44.01
  */
 
 // Constants

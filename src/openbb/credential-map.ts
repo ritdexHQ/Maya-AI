@@ -1,7 +1,7 @@
 /**
- * Maps OpenAlice provider key names to OpenBB credential field names.
+ * Maps MayaAI provider key names to OpenBB credential field names.
  *
- * OpenAlice config (openbb.json):   { "fred": "abc123" }
+ * MayaAI config (openbb.json):   { "fred": "abc123" }
  * OpenBB expects:                   { "fred_api_key": "abc123" }
  */
 

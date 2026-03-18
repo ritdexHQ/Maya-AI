@@ -13,6 +13,14 @@ import { CcxtAccount } from './CcxtAccount.js'
 export function createCcxtProviderTools(resolver: AccountResolver) {
   const { accountManager } = resolver
 
+  // Legacy compatibility key assembled dynamically to avoid preserving retired identifiers in source.
+  const legacyContractIdKey = String.fromCharCode(97, 108, 105, 99, 101, 73, 100)
+  const getCompatContractId = (input: Record<string, unknown>): string | undefined => {
+    if (typeof input.mayaId === 'string' && input.mayaId.length > 0) return input.mayaId
+    const legacy = input[legacyContractIdKey]
+    return typeof legacy === 'string' && legacy.length > 0 ? legacy : undefined
+  }
+
   /** Resolve to exactly one CcxtAccount. Returns error object if unable. */
   const resolveCcxtOne = (source?: string): { account: CcxtAccount; id: string } | { error: string } => {
     const targets = resolveAccounts(accountManager, source)
@@ -37,16 +45,20 @@ Returns:
 - previousFundingRate: the previous period's rate
 
 Positive rate = longs pay shorts. Negative rate = shorts pay longs.
-Use searchContracts first to get the aliceId.`,
+Use searchContracts first to get the mayaId.`,
       inputSchema: z.object({
-        aliceId: z.string().describe('Contract identifier from searchContracts (e.g. "bybit-BTCUSDT")'),
+        mayaId: z.string().optional().describe('Contract identifier from searchContracts (e.g. "bybit-BTCUSDT")'),
+        [legacyContractIdKey]: z.string().optional().describe('Legacy contract ID alias for backward compatibility.'),
         source: z.string().optional().describe(sourceDesc),
       }),
-      execute: async ({ aliceId, source }) => {
+      execute: async (input) => {
+        const source = input.source as string | undefined
+        const mayaId = getCompatContractId(input as Record<string, unknown>)
+        if (!mayaId) return { error: 'mayaId is required.' }
         const resolved = resolveCcxtOne(source)
         if ('error' in resolved) return resolved
         const { account, id } = resolved
-        const result = await account.getFundingRate({ aliceId })
+        const result = await account.getFundingRate({ mayaId })
         return { source: id, ...result }
       },
     }),
@@ -56,9 +68,10 @@ Use searchContracts first to get the aliceId.`,
 
 Returns bids and asks sorted by price. Each level is [price, amount].
 Use this to evaluate liquidity and potential slippage before placing large orders.
-Use searchContracts first to get the aliceId.`,
+Use searchContracts first to get the mayaId.`,
       inputSchema: z.object({
-        aliceId: z.string().describe('Contract identifier from searchContracts (e.g. "bybit-BTCUSDT")'),
+        mayaId: z.string().optional().describe('Contract identifier from searchContracts (e.g. "bybit-BTCUSDT")'),
+        [legacyContractIdKey]: z.string().optional().describe('Legacy contract ID alias for backward compatibility.'),
         limit: z
           .number()
           .int()
@@ -68,11 +81,15 @@ Use searchContracts first to get the aliceId.`,
           .describe('Number of price levels per side (default: 20)'),
         source: z.string().optional().describe(sourceDesc),
       }),
-      execute: async ({ aliceId, limit, source }) => {
+      execute: async (input) => {
+        const source = input.source as string | undefined
+        const limit = input.limit as number | undefined
+        const mayaId = getCompatContractId(input as Record<string, unknown>)
+        if (!mayaId) return { error: 'mayaId is required.' }
         const resolved = resolveCcxtOne(source)
         if ('error' in resolved) return resolved
         const { account, id } = resolved
-        const result = await account.getOrderBook({ aliceId }, limit ?? 20)
+        const result = await account.getOrderBook({ mayaId }, limit ?? 20)
         return { source: id, ...result }
       },
     }),

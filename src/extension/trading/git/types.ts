@@ -140,7 +140,7 @@ export interface SyncResult {
 // ==================== Simulate Price Change ====================
 
 export interface PriceChangeInput {
-  /** Contract aliceId or symbol, or "all". */
+  /** Contract mayaId or symbol, or "all". */
   symbol: string
   /** "@88000" (absolute) or "+10%" / "-5%" (relative). */
   change: string

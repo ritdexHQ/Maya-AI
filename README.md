@@ -1,25 +1,25 @@
 <p align="center">
-  <img src="docs/images/alice-full.png" alt="Open Alice" width="128">
+  <img src="docs/images/maya-ai-full.png" alt="Maya AI" width="128">
 </p>
 
 <p align="center">
-  <a href="https://github.com/TraderAlice/OpenAlice/actions/workflows/ci.yml"><img src="https://github.com/TraderAlice/OpenAlice/actions/workflows/ci.yml/badge.svg" alt="CI"></a> · <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a> · <a href="https://deepwiki.com/TraderAlice/OpenAlice"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a> · <a href="https://traderalice.com"><img src="https://img.shields.io/badge/Website-Visit-blue" alt="traderalice.com"></a>
+  <a href="https://github.com/MayaAI/MayaAI/actions/workflows/ci.yml"><img src="https://github.com/MayaAI/MayaAI/actions/workflows/ci.yml/badge.svg" alt="CI"></a> · <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a> · <a href="https://deepwiki.com/MayaAI/MayaAI"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a> · <a href="https://maya-ai.com"><img src="https://img.shields.io/badge/Website-Visit-blue" alt="maya-ai.com"></a>
 </p>
 
-# Open Alice
+# Maya AI
 
-Your one-person Wall Street. Alice is an AI trading agent that gives you your own research desk, quant team, trading floor, and risk management — all running on your laptop 24/7.
+Your one-person Wall Street. Maya AI is an AI trading agent that gives you your own research desk, quant team, trading floor, and risk management — all running on your laptop 24/7.
 
-- **File-driven** — Markdown defines persona and tasks, JSON defines config, JSONL stores conversations. Both humans and AI control Alice by reading and modifying files. The same read/write primitives that power vibe coding transfer directly to vibe trading. No database, no containers, just files.
+- **File-driven** — Markdown defines persona and tasks, JSON defines config, JSONL stores conversations. Both humans and AI control Maya AI by reading and modifying files. The same read/write primitives that power vibe coding transfer directly to vibe trading. No database, no containers, just files.
 - **Reasoning-driven** — every trading decision is based on continuous reasoning and signal mixing.
-- **OS-native** — Alice can interact with your operating system. Search the web through your browser, send messages via Telegram, and connect to local devices.
+- **OS-native** — Maya AI can interact with your operating system. Search the web through your browser, send messages via Telegram, and connect to local devices.
 
 <p align="center">
-  <img src="docs/images/preview.png" alt="Open Alice Preview" width="720">
+  <img src="docs/images/preview.png" alt="Maya AI Preview" width="720">
 </p>
 
 > [!CAUTION]
-> **Open Alice is experimental software in active development.** Many features and interfaces are incomplete and subject to breaking changes. Do not use this software for live trading with real funds unless you fully understand and accept the risks involved. The authors provide no guarantees of correctness, reliability, or profitability, and accept no liability for financial losses.
+> **Maya AI is experimental software in active development.** Many features and interfaces are incomplete and subject to breaking changes. Do not use this software for live trading with real funds unless you fully understand and accept the risks involved. The authors provide no guarantees of correctness, reliability, or profitability, and accept no liability for financial losses.
 
 ## Features
 
@@ -38,7 +38,7 @@ Your one-person Wall Street. Alice is an AI trading agent that gives you your ow
 
 ## Key Concepts
 
-**Provider** — The AI backend that powers Alice. Claude Code (subprocess), Vercel AI SDK (in-process), or Agent SDK (`@anthropic-ai/claude-agent-sdk`). Switchable at runtime via `ai-provider.json`.
+**Provider** — The AI backend that powers Maya AI. Claude Code (subprocess), Vercel AI SDK (in-process), or Agent SDK (`@anthropic-ai/claude-agent-sdk`). Switchable at runtime via `ai-provider.json`.
 
 **Extension** — A self-contained tool package registered in ToolCenter. Each extension owns its tools, state, and persistence. Examples: trading, brain, analysis-kit.
 
@@ -46,15 +46,15 @@ Your one-person Wall Street. Alice is an AI trading agent that gives you your ow
 
 **Guard** — A pre-execution check that runs before every trading operation reaches the exchange. Guards enforce limits (max position size, cooldown between trades, symbol whitelist) and can be configured per-asset.
 
-**Connector** — An external interface through which users interact with Alice. Built-in: Web UI, Telegram, MCP Ask. Connectors register with ConnectorCenter; delivery always goes to the channel of last interaction.
+**Connector** — An external interface through which users interact with Maya AI. Built-in: Web UI, Telegram, MCP Ask. Connectors register with ConnectorCenter; delivery always goes to the channel of last interaction.
 
-**Brain** — Alice's persistent cognitive state. The frontal lobe stores working memory across rounds; emotion tracking logs sentiment shifts with rationale. Both are versioned as commits.
+**Brain** — Maya AI's persistent cognitive state. The frontal lobe stores working memory across rounds; emotion tracking logs sentiment shifts with rationale. Both are versioned as commits.
 
-**Heartbeat** — A periodic check-in where Alice reviews market conditions and decides whether to send you a message. Uses a structured protocol: `HEARTBEAT_OK` (nothing to report), `CHAT_YES` (has something to say), `CHAT_NO` (quiet).
+**Heartbeat** — A periodic check-in where Maya AI reviews market conditions and decides whether to send you a message. Uses a structured protocol: `HEARTBEAT_OK` (nothing to report), `CHAT_YES` (has something to say), `CHAT_NO` (quiet).
 
 **EventLog** — A persistent append-only JSONL event bus. Cron fires, heartbeat results, and errors all flow through here. Supports real-time subscriptions and crash recovery.
 
-**Evolution Mode** — A permission escalation toggle. Off: Alice can only read/write `data/brain/`. On: full project access including Bash — Alice can modify her own source code.
+**Evolution Mode** — A permission escalation toggle. Off: Maya AI can only read/write `data/brain/`. On: full project access including Bash — Maya AI can modify her own source code.
 
 ## Architecture
 
@@ -129,15 +129,15 @@ graph LR
 
 **Tasks** — scheduled background work. `CronEngine` manages jobs and fires `cron.fire` events into the EventLog on schedule; a listener picks them up, runs them through `AgentCenter`, and delivers replies via `ConnectorCenter`. `Heartbeat` is a periodic health-check that uses a structured response protocol (HEARTBEAT_OK / CHAT_NO / CHAT_YES).
 
-**Interfaces** — external surfaces. Web UI for local chat (with SSE streaming and sub-channels), Telegram bot for mobile, MCP server for tool exposure. External agents can also [converse with Alice via a separate MCP endpoint](docs/mcp-ask-connector.md).
+**Interfaces** — external surfaces. Web UI for local chat (with SSE streaming and sub-channels), Telegram bot for mobile, MCP server for tool exposure. External agents can also [converse with Maya AI via a separate MCP endpoint](docs/mcp-ask-connector.md).
 
 ## Quick Start
 
 Prerequisites: Node.js 22+, pnpm 10+, [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) installed and authenticated.
 
 ```bash
-git clone https://github.com/TraderAlice/OpenAlice.git
-cd OpenAlice
+git clone https://github.com/MayaAI/MayaAI.git
+cd MayaAI
 pnpm install && pnpm build
 pnpm dev
 ```
@@ -260,7 +260,7 @@ docs/                        # Architecture documentation
 
 ## Roadmap to v1
 
-Open Alice is in pre-release. The following items must land before the first stable version:
+Maya AI is in pre-release. The following items must land before the first stable version:
 
 - [ ] **Tool confirmation** — sensitive tools (order placement, cancellation, position close) require explicit user confirmation before execution, with a per-tool bypass mechanism for trusted workflows
 - [ ] **Trading-as-Git stable interface** — finalize the stage → commit → push API surface (including `tradingStatus`, `tradingLog`, `tradingShow`, `tradingSync`) as a stable, versioned contract
@@ -269,4 +269,4 @@ Open Alice is in pre-release. The following items must land before the first sta
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=TraderAlice/OpenAlice&type=Date)](https://star-history.com/#TraderAlice/OpenAlice&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=MayaAI/MayaAI&type=Date)](https://star-history.com/#MayaAI/MayaAI&Date)

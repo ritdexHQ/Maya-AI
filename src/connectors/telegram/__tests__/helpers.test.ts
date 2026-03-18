@@ -92,7 +92,7 @@ describe('buildParsedMessage', () => {
     expect(parsed.chatId).toBe(67890)
     expect(parsed.text).toBe('hello')
     expect(parsed.from.id).toBe(12345)
-    expect(parsed.from.firstName).toBe('Alice')
+    expect(parsed.from.firstName).toBe('Maya AI')
     expect(parsed.command).toBeUndefined()
     expect(parsed.media).toEqual([])
   })

@@ -384,7 +384,7 @@ export class TradingGit implements ITradingGit {
           priceMap.set(pos.contract.symbol ?? 'unknown', this.applyPriceChange(pos.currentPrice, parsed.type, parsed.value))
         }
       } else {
-        const pos = positions.find((p) => (p.contract.symbol ?? p.contract.aliceId) === symbol)
+        const pos = positions.find((p) => (p.contract.symbol ?? p.contract.mayaId) === symbol)
         if (pos) {
           priceMap.set(symbol, this.applyPriceChange(pos.currentPrice, parsed.type, parsed.value))
         }
@@ -393,7 +393,7 @@ export class TradingGit implements ITradingGit {
 
     // Current state
     const currentPositions = positions.map((pos) => ({
-      symbol: pos.contract.symbol ?? pos.contract.aliceId ?? 'unknown',
+      symbol: pos.contract.symbol ?? pos.contract.mayaId ?? 'unknown',
       side: pos.side,
       qty: pos.qty,
       avgEntryPrice: pos.avgEntryPrice,
@@ -405,7 +405,7 @@ export class TradingGit implements ITradingGit {
     // Simulated state
     let simulatedUnrealizedPnL = 0
     const simulatedPositions = positions.map((pos) => {
-      const sym = pos.contract.symbol ?? pos.contract.aliceId ?? 'unknown'
+      const sym = pos.contract.symbol ?? pos.contract.mayaId ?? 'unknown'
       const simulatedPrice = priceMap.get(sym) ?? pos.currentPrice
       const priceChange = simulatedPrice - pos.currentPrice
       const priceChangePct = pos.currentPrice > 0 ? (priceChange / pos.currentPrice) * 100 : 0

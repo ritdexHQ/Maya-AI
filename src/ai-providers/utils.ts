@@ -26,13 +26,13 @@ export function stripImageData(raw: string): string {
 /** Tools pre-approved in normal mode (no Bash). */
 export const NORMAL_ALLOWED_TOOLS = [
   'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch',
-  'mcp__open-alice__*',
+  'mcp__maya-ai__*',
 ]
 
 /** Tools pre-approved in evolution mode (includes Bash). */
 export const EVOLUTION_ALLOWED_TOOLS = [
   'Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep', 'WebSearch', 'WebFetch',
-  'mcp__open-alice__*',
+  'mcp__maya-ai__*',
 ]
 
 /** Extra tools to disallow in normal mode. */

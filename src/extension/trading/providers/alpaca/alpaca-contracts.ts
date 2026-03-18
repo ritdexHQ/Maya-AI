@@ -10,7 +10,7 @@ import type { Order } from '../../interfaces.js'
 /** Build a fully qualified Contract for an Alpaca ticker. */
 export function makeContract(ticker: string, provider: string): Contract {
   return {
-    aliceId: `${provider}-${ticker}`,
+    mayaId: `${provider}-${ticker}`,
     symbol: ticker,
     secType: 'STK',
     exchange: 'SMART',
@@ -18,20 +18,20 @@ export function makeContract(ticker: string, provider: string): Contract {
   }
 }
 
-/** Extract native symbol from aliceId, or null if not ours. */
-export function parseAliceId(aliceId: string, provider: string): string | null {
+/** Extract native symbol from mayaId, or null if not ours. */
+export function parseMayaId(mayaId: string, provider: string): string | null {
   const prefix = `${provider}-`
-  if (!aliceId.startsWith(prefix)) return null
-  return aliceId.slice(prefix.length)
+  if (!mayaId.startsWith(prefix)) return null
+  return mayaId.slice(prefix.length)
 }
 
 /**
  * Resolve a Contract to an Alpaca ticker symbol.
- * Accepts: aliceId, or symbol (+ optional secType check).
+ * Accepts: mayaId, or symbol (+ optional secType check).
  */
 export function resolveSymbol(contract: Contract, provider: string): string | null {
-  if (contract.aliceId) {
-    return parseAliceId(contract.aliceId, provider)
+  if (contract.mayaId) {
+    return parseMayaId(contract.mayaId, provider)
   }
   if (contract.symbol) {
     // If secType is specified and not STK, not our domain

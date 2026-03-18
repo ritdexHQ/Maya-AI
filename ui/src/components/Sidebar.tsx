@@ -192,12 +192,18 @@ export function Sidebar({ sseConnected, open, onClose }: SidebarProps) {
       >
         {/* Branding */}
         <div className="px-5 py-4 flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-accent/15 flex items-center justify-center text-accent">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-            </svg>
+          <div className="w-8 h-8 rounded-xl overflow-hidden shrink-0 bg-accent/10">
+            <img
+              src="/Maya-Ai-logo.png"
+              alt="Maya"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                if (e.currentTarget.src.includes('/maya-ai.ico')) return
+                e.currentTarget.src = '/maya-ai.ico'
+              }}
+            />
           </div>
-          <h1 className="text-[15px] font-semibold text-text">Open Alice</h1>
+          <h1 className="text-[15px] font-semibold text-text">Maya</h1>
         </div>
 
         {/* Navigation */}

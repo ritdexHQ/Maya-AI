@@ -11,7 +11,7 @@ export type Credentials = Record<string, string>
 
 /**
  * Build a credentials record from provider key mappings.
- * Similar to how open-alice's credential-map.ts works.
+ * Similar to how maya-ai's credential-map.ts works.
  *
  * @param providerKeys - Map of short key names to API key values.
  * @param keyMapping - Map of short names to full credential names.

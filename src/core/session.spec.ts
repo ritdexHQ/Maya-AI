@@ -272,7 +272,7 @@ describe('toChatHistory', () => {
   it('should pair tool_use with tool_result from next entry', () => {
     const items = toChatHistory([
       assistantBlocks([
-        { type: 'tool_use', id: 't1', name: 'mcp__open-alice__Read', input: { path: '/tmp' } },
+        { type: 'tool_use', id: 't1', name: 'mcp__maya-ai__Read', input: { path: '/tmp' } },
       ]),
       userBlocks([
         { type: 'tool_result', tool_use_id: 't1', content: 'file contents here' },

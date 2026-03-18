@@ -4,7 +4,7 @@
  * All fields are optional. A Contract serves both as a complete instrument
  * definition and as a search query (like IBKR's reqContractDetails).
  *
- * The only deviation from IBKR: `conId` is replaced by `aliceId` — a global
+ * The only deviation from IBKR: `conId` is replaced by `mayaId` — a global
  * unique identifier with format "{provider}-{nativeId}".
  * Examples: "alpaca-AAPL", "binance-BTCUSDT", "ibkr-265598"
  */
@@ -50,7 +50,7 @@ export interface DeltaNeutralContract {
 
 export interface Contract {
   /** Global unique ID: "{provider}-{nativeId}". */
-  aliceId?: string
+  mayaId?: string
 
   /** The underlying's asset symbol. */
   symbol?: string

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Open Alice will be documented in this file.
+All notable changes to Maya AI will be documented in this file.
 
 ## [Unreleased]
 
@@ -54,7 +54,7 @@ All notable changes to Open Alice will be documented in this file.
 - Seed platforms.json + accounts.json to disk on legacy migration
 - Sequential loadMarkets with per-type retries for CCXT
 - Add init retry with exponential backoff for AlpacaAccount
-- Enforce aliceId as required contract identifier for trading tools
+- Enforce mayaId as required contract identifier for trading tools
 - **opentypebb**: Point exports to src/ so tsx resolves without build
 - Upgrade opentypebb hono 4.7.4 → 4.12.7 to resolve type mismatch
 - Allow 'agent-sdk' in backend switch API validation
@@ -124,7 +124,7 @@ All notable changes to Open Alice will be documented in this file.
 - **ui**: Add responsive sidebar — collapse to hamburger menu on narrow screens
 - **ui**: Add section descriptions to Settings and fix nav highlight
 - **ui**: Beautify chat — ChatGPT/Claude-style layout, code copy, animations
-- **ui**: Polish layout — SVG sidebar icons, Alice avatar, message grouping, safe area
+- **ui**: Polish layout — SVG sidebar icons, Maya AI avatar, message grouping, safe area
 - Add OpenBB equity data layer (src/openbb/equity)
 - Equity symbol search with local regex index
 - Equity indicator calculator with OpenBB data

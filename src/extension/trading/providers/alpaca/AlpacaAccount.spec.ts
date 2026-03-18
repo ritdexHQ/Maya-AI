@@ -262,7 +262,7 @@ describe('AlpacaAccount — placeOrder()', () => {
       }),
     }
     const result = await acc.placeOrder({
-      contract: { aliceId: 'alpaca-AAPL', symbol: 'AAPL', secType: 'STK', exchange: 'NASDAQ', currency: 'USD' },
+      contract: { mayaId: 'alpaca-AAPL', symbol: 'AAPL', secType: 'STK', exchange: 'NASDAQ', currency: 'USD' },
       side: 'buy',
       type: 'market',
       qty: 10,
@@ -277,7 +277,7 @@ describe('AlpacaAccount — placeOrder()', () => {
     const acc = new AlpacaAccount({ apiKey: 'k', secretKey: 's' })
     ;(acc as any).client = { createOrder: vi.fn() }
     const result = await acc.placeOrder({
-      contract: { aliceId: '', symbol: '', secType: 'STK', exchange: '', currency: '' },
+      contract: { mayaId: '', symbol: '', secType: 'STK', exchange: '', currency: '' },
       side: 'buy',
       type: 'market',
       qty: 1,

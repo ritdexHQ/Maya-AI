@@ -91,13 +91,13 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-          if npm view "@traderalice/opentypebb@$VERSION" version --registry=https://npm.pkg.github.com 2>/dev/null; then
+          if npm view "@maya-ai/opentypebb@$VERSION" version --registry=https://npm.pkg.github.com 2>/dev/null; then
             echo "ghpkg=true" >> "$GITHUB_OUTPUT"
           else
             echo "ghpkg=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if npm view "@traderalice/opentypebb@$VERSION" version --registry=https://registry.npmjs.org 2>/dev/null; then
+          if npm view "@maya-ai/opentypebb@$VERSION" version --registry=https://registry.npmjs.org 2>/dev/null; then
             echo "npmjs=true" >> "$GITHUB_OUTPUT"
           else
             echo "npmjs=false" >> "$GITHUB_OUTPUT"

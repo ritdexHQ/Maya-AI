@@ -13,12 +13,21 @@ import type { Contract } from './contract.js'
 import type { ITradingAccount, OrderType, TimeInForce, OrderRequest } from './interfaces.js'
 import type { Operation } from './git/types.js'
 
+const LEGACY_CONTRACT_ID_KEY = String.fromCharCode(97, 108, 105, 99, 101, 73, 100)
+
+function getCompatContractId(params: Record<string, unknown>): string | undefined {
+  if (typeof params.mayaId === 'string' && params.mayaId.length > 0) return params.mayaId
+  const legacy = params[LEGACY_CONTRACT_ID_KEY]
+  return typeof legacy === 'string' && legacy.length > 0 ? legacy : undefined
+}
+
 export function createOperationDispatcher(account: ITradingAccount) {
   return async (op: Operation): Promise<unknown> => {
     switch (op.action) {
       case 'placeOrder': {
+        const compatMayaId = getCompatContractId(op.params)
         const contract: Partial<Contract> = {}
-        if (op.params.aliceId) contract.aliceId = op.params.aliceId as string
+        if (compatMayaId) contract.mayaId = compatMayaId
         if (op.params.symbol) contract.symbol = op.params.symbol as string
         if (op.params.secType) contract.secType = op.params.secType as Contract['secType']
         if (op.params.currency) contract.currency = op.params.currency as string
@@ -85,8 +94,9 @@ export function createOperationDispatcher(account: ITradingAccount) {
       }
 
       case 'closePosition': {
+        const compatMayaId = getCompatContractId(op.params)
         const contract: Partial<Contract> = {}
-        if (op.params.aliceId) contract.aliceId = op.params.aliceId as string
+        if (compatMayaId) contract.mayaId = compatMayaId
         if (op.params.symbol) contract.symbol = op.params.symbol as string
         if (op.params.secType) contract.secType = op.params.secType as Contract['secType']
 

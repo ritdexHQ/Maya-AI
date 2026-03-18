@@ -35,7 +35,7 @@ importers:
       '@sinclair/typebox':
         specifier: 0.34.48
         version: 0.34.48
-      '@traderalice/opentypebb':
+      '@maya-ai/opentypebb':
         specifier: workspace:*
         version: link:packages/opentypebb
       ai:

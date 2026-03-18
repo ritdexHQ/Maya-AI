@@ -1,8 +1,8 @@
-# Running OpenTypeBB with OpenAlice
+# Running OpenTypeBB with MayaAI
 
-OpenTypeBB is a TypeScript-native port of the [OpenBB Platform](https://github.com/OpenBB-finance/OpenBB) — the open-source financial data infrastructure. It ships as an internal package (`@traderalice/opentypebb`) inside OpenAlice, giving you access to equity, crypto, currency, commodity, economy, and news data without spinning up a Python sidecar or messing with `uv`.
+OpenTypeBB is a TypeScript-native port of the [OpenBB Platform](https://github.com/OpenBB-finance/OpenBB) — the open-source financial data infrastructure. It ships as an internal package (`@maya-ai/opentypebb`) inside MayaAI, giving you access to equity, crypto, currency, commodity, economy, and news data without spinning up a Python sidecar or messing with `uv`.
 
-This tutorial walks you through getting OpenAlice up and running with OpenTypeBB as the data backend.
+This tutorial walks you through getting MayaAI up and running with OpenTypeBB as the data backend.
 
 ---
 
@@ -21,13 +21,13 @@ That's it. No Python, no `uv`, no Docker.
 ## 1. Clone & Install
 
 ```bash
-git clone https://github.com/TraderAlice/OpenAlice.git
-cd OpenAlice
+git clone https://github.com/MayaAI/MayaAI.git
+cd MayaAI
 pnpm install
 pnpm build
 ```
 
-`pnpm install` resolves the monorepo workspace — the `@traderalice/opentypebb` package under `packages/opentypebb/` is linked automatically.
+`pnpm install` resolves the monorepo workspace — the `@maya-ai/opentypebb` package under `packages/opentypebb/` is linked automatically.
 
 ## 2. Start the Dev Server
 
@@ -43,7 +43,7 @@ Open [http://localhost:3002](http://localhost:3002) and start chatting. No API k
 
 OpenTypeBB is the **default** data backend. You don't need to configure anything — it's already on.
 
-Under the hood, OpenAlice reads `data/config/openbb.json`. If that file doesn't exist yet, it falls back to these defaults:
+Under the hood, MayaAI reads `data/config/openbb.json`. If that file doesn't exist yet, it falls back to these defaults:
 
 ```json
 {
@@ -113,10 +113,10 @@ The key names map to OpenBB credential fields automatically:
 
 ## 6. What Can You Do?
 
-Once running, Alice has access to a rich set of market data tools powered by OpenTypeBB:
+Once running, Maya AI has access to a rich set of market data tools powered by OpenTypeBB:
 
 ### Market Search
-Ask Alice to find any symbol across equities, crypto, and forex:
+Ask Maya AI to find any symbol across equities, crypto, and forex:
 > "Search for Tesla stock"
 > "Find crypto pairs with SOL"
 
@@ -208,7 +208,7 @@ curl http://localhost:6901/widgets.json
 
 ### Embedded Server Mode
 
-You can also run the API server embedded inside OpenAlice (alongside the agent). Edit `data/config/openbb.json`:
+You can also run the API server embedded inside MayaAI (alongside the agent). Edit `data/config/openbb.json`:
 
 ```json
 {
@@ -219,14 +219,14 @@ You can also run the API server embedded inside OpenAlice (alongside the agent).
 }
 ```
 
-Then `pnpm dev` will start both Alice and the OpenTypeBB HTTP API.
+Then `pnpm dev` will start both Maya AI and the OpenTypeBB HTTP API.
 
 ## 8. Using OpenTypeBB as a Library
 
 You can also import OpenTypeBB directly in your own TypeScript project:
 
 ```typescript
-import { createExecutor } from '@traderalice/opentypebb'
+import { createExecutor } from '@maya-ai/opentypebb'
 
 const executor = createExecutor()
 
@@ -255,7 +255,7 @@ const income = await executor.execute('fmp', 'IncomeStatement', {
 ## 9. Architecture Overview
 
 ```
-OpenAlice
+MayaAI
 ├── packages/opentypebb/          # The OpenTypeBB library
 │   ├── src/
 │   │   ├── index.ts              # Library entry point
@@ -289,7 +289,7 @@ OpenAlice
 
 **Data flow (SDK mode):**
 ```
-Alice asks for AAPL quote
+Maya AI asks for AAPL quote
   → ToolCenter dispatches to equity extension
     → SDKEquityClient.getQuote()
       → QueryExecutor.execute('yfinance', 'EquityQuote', { symbol: 'AAPL' })
@@ -304,11 +304,11 @@ No HTTP. No Python. No sidecar. Just TypeScript all the way down.
 ## TL;DR
 
 ```bash
-git clone https://github.com/TraderAlice/OpenAlice.git
-cd OpenAlice
+git clone https://github.com/MayaAI/MayaAI.git
+cd MayaAI
 pnpm install && pnpm build
 pnpm dev
-# Open http://localhost:3002 and ask Alice about any stock, crypto, or macro data
+# Open http://localhost:3002 and ask Maya AI about any stock, crypto, or macro data
 ```
 
 Everything works out of the box. OpenTypeBB is the default data backend, `yfinance` is the default provider, and neither requires an API key. Add keys to `data/config/openbb.json` when you want to unlock more providers.

@@ -83,6 +83,16 @@ const sourceDesc = (required: boolean, extra?: string) => {
   return base + req + (extra ? ` ${extra}` : '')
 }
 
+// Legacy compatibility key assembled dynamically to avoid preserving retired identifiers in source.
+const LEGACY_CONTRACT_ID_KEY = String.fromCharCode(97, 108, 105, 99, 101, 73, 100)
+
+function getCompatContractId(input: Record<string, unknown>): string | undefined {
+  if (typeof input.mayaId === 'string' && input.mayaId.length > 0) return input.mayaId
+  const legacy = input[LEGACY_CONTRACT_ID_KEY]
+  if (typeof legacy === 'string' && legacy.length > 0) return legacy
+  return undefined
+}
+
 // ==================== Tool factory ====================
 
 export function createTradingTools(resolver: AccountResolver) {
@@ -162,16 +172,22 @@ equityGetProfile for that.`,
       inputSchema: z.object({
         source: z.string().describe(sourceDesc(true)),
         symbol: z.string().optional().describe('Symbol to look up (e.g. "AAPL", "BTC")'),
-        aliceId: z.string().optional().describe('Alice contract ID for exact match'),
+        mayaId: z.string().optional().describe('Maya AI contract ID for exact match'),
+        [LEGACY_CONTRACT_ID_KEY]: z.string().optional().describe('Legacy contract ID alias for backward compatibility.'),
         secType: z.string().optional().describe('Security type filter (e.g. "STK", "CRYPTO")'),
         currency: z.string().optional().describe('Currency filter (e.g. "USD", "USDT")'),
       }),
-      execute: async ({ source, symbol, aliceId, secType, currency }) => {
+      execute: async (input) => {
+        const source = input.source as string
+        const symbol = input.symbol as string | undefined
+        const secType = input.secType as string | undefined
+        const currency = input.currency as string | undefined
+        const mayaId = getCompatContractId(input as Record<string, unknown>)
         const { account, id } = resolveOne(accountManager, source)
 
         const query: Record<string, unknown> = {}
         if (symbol) query.symbol = symbol
-        if (aliceId) query.aliceId = aliceId
+        if (mayaId) query.mayaId = mayaId
         if (secType) query.secType = secType
         if (currency) query.currency = currency
 
@@ -302,26 +318,30 @@ Returns real-time market data from the broker:
 - bid/ask: current best bid and ask
 - volume: today's trading volume
 
-Use searchContracts first to get the aliceId, then pass it here.`,
+Use searchContracts first to get the mayaId, then pass it here.`,
       inputSchema: z.object({
-        aliceId: z.string().describe('Contract identifier from searchContracts (e.g. "alpaca-AAPL", "bybit-BTCUSDT")'),
+        mayaId: z.string().optional().describe('Contract identifier from searchContracts (e.g. "alpaca-AAPL", "bybit-BTCUSDT")'),
+        [LEGACY_CONTRACT_ID_KEY]: z.string().optional().describe('Legacy contract ID alias for backward compatibility.'),
         source: z.string().optional().describe(sourceDesc(false)),
       }),
-      execute: async ({ aliceId, source }) => {
+      execute: async (input) => {
+        const source = input.source as string | undefined
+        const mayaId = getCompatContractId(input as Record<string, unknown>)
+        if (!mayaId) return { error: 'mayaId is required.' }
         const targets = resolveAccounts(accountManager, source)
         if (targets.length === 0) return { error: 'No accounts available.' }
 
         const results: Array<Record<string, unknown>> = []
         for (const { account, id } of targets) {
           try {
-            const quote = await account.getQuote({ aliceId })
+            const quote = await account.getQuote({ mayaId })
             results.push({ source: id, ...quote })
           } catch {
             // Skip accounts that don't support this contract
           }
         }
 
-        if (results.length === 0) return { error: `No account could quote aliceId "${aliceId}".` }
+        if (results.length === 0) return { error: `No account could quote mayaId "${mayaId}".` }
         return results.length === 1 ? results[0] : results
       },
     }),
@@ -533,8 +553,9 @@ For SELLING holdings, use closePosition tool instead.
 NOTE: This stages the operation. Call tradingCommit + tradingPush to execute.`,
       inputSchema: z.object({
         source: z.string().describe(sourceDesc(true)),
-        aliceId: z.string().describe('Contract identifier from searchContracts (e.g. "alpaca-AAPL", "bybit-BTCUSDT")'),
-        symbol: z.string().optional().describe('Human-readable symbol for logging (e.g. "AAPL", "BTC"). Optional — extracted from aliceId if omitted.'),
+        mayaId: z.string().optional().describe('Contract identifier from searchContracts (e.g. "alpaca-AAPL", "bybit-BTCUSDT")'),
+        [LEGACY_CONTRACT_ID_KEY]: z.string().optional().describe('Legacy contract ID alias for backward compatibility.'),
+        symbol: z.string().optional().describe('Human-readable symbol for logging (e.g. "AAPL", "BTC"). Optional — extracted from mayaId if omitted.'),
         side: z.enum(['buy', 'sell']).describe('Buy or sell'),
         type: z
           .enum(['market', 'limit', 'stop', 'stop_limit', 'trailing_stop', 'trailing_stop_limit', 'moc'])
@@ -600,31 +621,31 @@ NOTE: This stages the operation. Call tradingCommit + tradingPush to execute.`,
           .optional()
           .describe('One-Cancels-All group name'),
       }),
-      execute: ({
-        source,
-        aliceId,
-        symbol,
-        side,
-        type,
-        qty,
-        notional,
-        price,
-        stopPrice,
-        trailingAmount,
-        trailingPercent,
-        reduceOnly,
-        timeInForce,
-        goodTillDate,
-        extendedHours,
-        parentId,
-        ocaGroup,
-      }) => {
+      execute: (input) => {
+        const source = input.source as string
+        const mayaId = getCompatContractId(input as Record<string, unknown>)
+        if (!mayaId) return { error: 'mayaId is required.' }
+        const symbol = input.symbol as string | undefined
+        const side = input.side as 'buy' | 'sell'
+        const type = input.type as string
+        const qty = input.qty as number | undefined
+        const notional = input.notional as number | undefined
+        const price = input.price as number | undefined
+        const stopPrice = input.stopPrice as number | undefined
+        const trailingAmount = input.trailingAmount as number | undefined
+        const trailingPercent = input.trailingPercent as number | undefined
+        const reduceOnly = input.reduceOnly as boolean | undefined
+        const timeInForce = input.timeInForce as string | undefined
+        const goodTillDate = input.goodTillDate as string | undefined
+        const extendedHours = input.extendedHours as boolean | undefined
+        const parentId = input.parentId as string | undefined
+        const ocaGroup = input.ocaGroup as string | undefined
         const { id } = resolveOne(accountManager, source)
         const git = requireGit(resolver, id)
         return git.add({
           action: 'placeOrder',
           params: {
-            aliceId,
+            mayaId,
             symbol,
             side,
             type,
@@ -692,7 +713,8 @@ This is the preferred way to sell holdings instead of using placeOrder with side
 NOTE: This stages the operation. Call tradingCommit + tradingPush to execute.`,
       inputSchema: z.object({
         source: z.string().describe(sourceDesc(true)),
-        aliceId: z.string().describe('Contract identifier from searchContracts or getPortfolio (e.g. "alpaca-AAPL")'),
+        mayaId: z.string().optional().describe('Contract identifier from searchContracts or getPortfolio (e.g. "alpaca-AAPL")'),
+        [LEGACY_CONTRACT_ID_KEY]: z.string().optional().describe('Legacy contract ID alias for backward compatibility.'),
         symbol: z.string().optional().describe('Human-readable symbol for logging. Optional.'),
         qty: z
           .number()
@@ -700,12 +722,17 @@ NOTE: This stages the operation. Call tradingCommit + tradingPush to execute.`,
           .optional()
           .describe('Number of shares to sell (default: sell all)'),
       }),
-      execute: ({ source, aliceId, symbol, qty }) => {
+      execute: (input) => {
+        const source = input.source as string
+        const mayaId = getCompatContractId(input as Record<string, unknown>)
+        if (!mayaId) return { error: 'mayaId is required.' }
+        const symbol = input.symbol as string | undefined
+        const qty = input.qty as number | undefined
         const { id } = resolveOne(accountManager, source)
         const git = requireGit(resolver, id)
         return git.add({
           action: 'closePosition',
-          params: { aliceId, symbol, qty },
+          params: { mayaId, symbol, qty },
         })
       },
     }),

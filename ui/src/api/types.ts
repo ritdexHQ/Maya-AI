@@ -163,7 +163,7 @@ export interface AccountInfo {
 
 export interface Position {
   contract: {
-    aliceId?: string
+    mayaId?: string
     symbol?: string
     secType?: string
     exchange?: string

@@ -449,7 +449,7 @@ describe('TradingGit', () => {
       const stateWithPositions = makeGitState({
         positions: [
           {
-            contract: { aliceId: 'mock-AAPL', symbol: 'AAPL' },
+            contract: { mayaId: 'mock-AAPL', symbol: 'AAPL' },
             side: 'long',
             qty: 10,
             avgEntryPrice: 150,
@@ -480,7 +480,7 @@ describe('TradingGit', () => {
       const stateWithPositions = makeGitState({
         positions: [
           {
-            contract: { aliceId: 'mock-AAPL', symbol: 'AAPL' },
+            contract: { mayaId: 'mock-AAPL', symbol: 'AAPL' },
             side: 'long',
             qty: 10,
             avgEntryPrice: 150,

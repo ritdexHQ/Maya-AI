@@ -1,3 +1,9 @@
 packages:
   - packages/*
   - ui
+
+onlyBuiltDependencies:
+  - ccxt
+  - esbuild
+  - protobufjs
+  - sharp

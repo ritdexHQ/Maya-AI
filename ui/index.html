@@ -3,9 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="icon" href="/alice.ico" />
-    <title>Open Alice</title>
-    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/maya-ai.ico" />
+    <script>
+      // Prefer Maya logo favicon, fallback to maya-ai.ico, always bust browser cache.
+      (function () {
+        const stamp = Date.now().toString(36)
+        const preferred = '/Maya-Ai-logo.png?v=' + stamp
+        const fallback = '/maya-ai.ico?v=' + stamp
+
+        function setFavicon(href, type) {
+          let icon = document.querySelector('link[rel="icon"]')
+          if (!icon) {
+            icon = document.createElement('link')
+            icon.setAttribute('rel', 'icon')
+            document.head.appendChild(icon)
+          }
+          icon.setAttribute('type', type)
+          icon.setAttribute('href', href)
+        }
+
+        // Safe default first, then promote to preferred if the file exists.
+        setFavicon(fallback, 'image/x-icon')
+
+        const probe = new Image()
+        probe.onload = function () {
+          setFavicon(preferred, 'image/png')
+        }
+        probe.onerror = function () {
+          setFavicon(fallback, 'image/x-icon')
+        }
+        probe.src = preferred
+      })()
+    </script>
+    <title>Maya</title>
+    <meta name="color-scheme" content="light" />
   </head>
   <body class="h-full bg-bg text-text">
     <div id="root"></div>

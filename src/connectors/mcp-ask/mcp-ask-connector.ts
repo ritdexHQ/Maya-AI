@@ -2,7 +2,7 @@
  * MCP Ask no-op connector.
  *
  * MCP is a pull-based protocol — external clients call tools to interact
- * with Alice. There is no push channel, so send() always returns
+ * with Maya. There is no push channel, so send() always returns
  * delivered: false. Registered with ConnectorCenter so the system knows
  * this channel exists but cannot receive proactive notifications.
  */

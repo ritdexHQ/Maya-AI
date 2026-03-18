@@ -1,4 +1,4 @@
-# Open Alice
+# Maya AI
 
 File-driven AI trading agent. All state (sessions, config, logs) stored as files — no database.
 
@@ -96,7 +96,7 @@ Centralized registry. Extensions register tools, exports in Vercel and MCP forma
 
 ## Git Workflow
 
-- `origin` = `TraderAlice/OpenAlice` (production)
+- `origin` = `MayaAI/MayaAI` (production)
 - `dev` branch for all development, `master` only via PR
 - **Never** force push master, **never** push `archive/dev` (contains old API keys)
 - CLAUDE.md is **committed to the repo and publicly visible** — never put API keys, personal paths, or sensitive information in it

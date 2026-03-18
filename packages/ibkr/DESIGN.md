@@ -1,10 +1,10 @@
 # IBKR TWS API TypeScript Port — Design Notes
 
-This document captures the exploration, decisions, and trade-offs made during the development of `@traderalice/ibkr`. If you're wondering "why is it done this way?", this is where to look.
+This document captures the exploration, decisions, and trade-offs made during the development of `@maya-ai/ibkr`. If you're wondering "why is it done this way?", this is where to look.
 
 ## Background
 
-Open Alice needed IBKR trading support. The Unified Trading Account system was already designed in IBKR's style, so the data model was a natural fit. The question was how to connect.
+Maya AI needed IBKR trading support. The Unified Trading Account system was already designed in IBKR's style, so the data model was a natural fit. The question was how to connect.
 
 ## Evaluating Connection Options
 
@@ -13,7 +13,7 @@ Open Alice needed IBKR trading support. The Unified Trading Account system was a
 A community TypeScript implementation of the TWS socket protocol.
 
 - **Pros**: Ready to use, npm install and go.
-- **Cons**: 340 GitHub stars at the time of evaluation. Open Alice itself had 1100+. Depending on a smaller project for a critical path (real-money trading) was deemed too risky. Supply chain concerns: single maintainer, infrequent updates, unclear maintenance commitment.
+- **Cons**: 340 GitHub stars at the time of evaluation. Maya AI itself had 1100+. Depending on a smaller project for a critical path (real-money trading) was deemed too risky. Supply chain concerns: single maintainer, infrequent updates, unclear maintenance commitment.
 
 **Decision**: Rejected due to supply chain risk.
 
@@ -182,7 +182,7 @@ The client currently sends all requests using the text protocol. TWS accepts thi
 
 ### `sync_wrapper.py`
 
-Python's synchronous wrapper (threading.Event-based request/response correlation) was not ported. Alice's adapter layer (`IbkrAccount`) will implement its own Promise-based equivalent.
+Python's synchronous wrapper (threading.Event-based request/response correlation) was not ported. Maya AI's adapter layer (`IbkrAccount`) will implement its own Promise-based equivalent.
 
 ## Reference
 

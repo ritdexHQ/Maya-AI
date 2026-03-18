@@ -96,9 +96,9 @@ describe('AccountManager', () => {
   describe('searchContracts', () => {
     it('searches all accounts by default', async () => {
       const a1 = new MockTradingAccount({ id: 'a1' })
-      a1.searchContracts.mockResolvedValue([{ contract: makeContract({ aliceId: 'a1-AAPL' }) }])
+      a1.searchContracts.mockResolvedValue([{ contract: makeContract({ mayaId: 'a1-AAPL' }) }])
       const a2 = new MockTradingAccount({ id: 'a2' })
-      a2.searchContracts.mockResolvedValue([{ contract: makeContract({ aliceId: 'a2-AAPL' }) }])
+      a2.searchContracts.mockResolvedValue([{ contract: makeContract({ mayaId: 'a2-AAPL' }) }])
 
       manager.addAccount(a1)
       manager.addAccount(a2)
@@ -109,9 +109,9 @@ describe('AccountManager', () => {
 
     it('scopes search to specific accountId', async () => {
       const a1 = new MockTradingAccount({ id: 'a1' })
-      a1.searchContracts.mockResolvedValue([{ contract: makeContract({ aliceId: 'a1-AAPL' }) }])
+      a1.searchContracts.mockResolvedValue([{ contract: makeContract({ mayaId: 'a1-AAPL' }) }])
       const a2 = new MockTradingAccount({ id: 'a2' })
-      a2.searchContracts.mockResolvedValue([{ contract: makeContract({ aliceId: 'a2-AAPL' }) }])
+      a2.searchContracts.mockResolvedValue([{ contract: makeContract({ mayaId: 'a2-AAPL' }) }])
 
       manager.addAccount(a1)
       manager.addAccount(a2)

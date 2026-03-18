@@ -3,13 +3,13 @@
  *
  * Starts an OpenBB-compatible HTTP server using opentypebb in-process.
  * Exposes the same REST endpoints as the Python OpenBB sidecar, allowing
- * external tools to connect to Alice's built-in data engine.
+ * external tools to connect to Maya AI's built-in data engine.
  */
 
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { serve } from '@hono/node-server'
-import { createExecutor, createRegistry, loadAllRouters, buildWidgetsJson, mountWidgetsEndpoint } from '@traderalice/opentypebb'
+import { createExecutor, createRegistry, loadAllRouters, buildWidgetsJson, mountWidgetsEndpoint } from '@maya-ai/opentypebb'
 import type { Plugin, EngineContext } from '../core/types.js'
 
 export class OpenBBServerPlugin implements Plugin {

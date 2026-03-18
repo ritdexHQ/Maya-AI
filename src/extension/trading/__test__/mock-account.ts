@@ -36,7 +36,7 @@ export const DEFAULT_CAPABILITIES: AccountCapabilities = {
 
 export function makeContract(overrides: Partial<Contract> = {}): Contract {
   return {
-    aliceId: 'mock-AAPL',
+    mayaId: 'mock-AAPL',
     symbol: 'AAPL',
     secType: 'STK',
     exchange: 'NASDAQ',

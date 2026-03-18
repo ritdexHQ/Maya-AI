@@ -4,7 +4,7 @@ import { Marked } from 'marked'
 import { markedHighlight } from 'marked-highlight'
 import hljs from 'highlight.js'
 import DOMPurify from 'dompurify'
-import 'highlight.js/styles/github-dark.min.css'
+import 'highlight.js/styles/github.min.css'
 
 const marked = new Marked(
   markedHighlight({
@@ -31,12 +31,18 @@ interface ChatMessageProps {
 const COPY_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
 const CHECK_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
 
-function AliceAvatar() {
+function MayaAvatar() {
   return (
-    <div className="w-6 h-6 rounded-full bg-accent/15 flex items-center justify-center text-accent shrink-0">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-      </svg>
+    <div className="w-6 h-6 rounded-full overflow-hidden shrink-0 bg-accent/10 flex items-center justify-center">
+      <img
+        src="/Maya-Ai-logo.png"
+        alt="Maya"
+        className="w-full h-full object-cover"
+        onError={(e) => {
+          if (e.currentTarget.src.includes('/maya-ai.ico')) return
+          e.currentTarget.src = '/maya-ai.ico'
+        }}
+      />
     </div>
   )
 }
@@ -127,8 +133,8 @@ export function ChatMessage({ role, text, timestamp, isGrouped, media }: ChatMes
     <div className="flex flex-col items-start message-enter group">
       {!isGrouped && (
         <div className="flex items-center gap-2 mb-1.5">
-          <AliceAvatar />
-          <span className="text-[12px] text-text-muted font-medium">Alice</span>
+          <MayaAvatar />
+          <span className="text-[12px] text-text-muted font-medium">Maya</span>
         </div>
       )}
       <div ref={contentRef} className="max-w-[90%] break-words leading-relaxed ml-8">
@@ -248,8 +254,8 @@ export function ThinkingIndicator() {
   return (
     <div className="flex flex-col items-start message-enter">
       <div className="flex items-center gap-2 mb-1.5">
-        <AliceAvatar />
-        <span className="text-[12px] text-text-muted font-medium">Alice</span>
+        <MayaAvatar />
+        <span className="text-[12px] text-text-muted font-medium">Maya</span>
       </div>
       <div className="text-text-muted ml-8">
         <div className="flex">

@@ -7,11 +7,11 @@ export function resetCounters() {
 }
 
 export function user(overrides?: Partial<User>): User {
-  return { id: 12345, is_bot: false, first_name: 'Alice', ...overrides }
+  return { id: 12345, is_bot: false, first_name: 'Maya AI', ...overrides }
 }
 
 export function chat(overrides?: Partial<Chat>): Chat {
-  return { id: 67890, type: 'private', first_name: 'Alice', ...overrides } as Chat
+  return { id: 67890, type: 'private', first_name: 'Maya AI', ...overrides } as Chat
 }
 
 export function baseMessage(overrides?: Partial<Message>): Message {

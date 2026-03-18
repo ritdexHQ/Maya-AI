@@ -200,7 +200,7 @@ describe('CcxtAccount — placeOrder notional', () => {
 
     const result = await acc.placeOrder({
       contract: {
-        aliceId: 'bybit-BTC/USDT:USDT',
+        mayaId: 'bybit-BTC/USDT:USDT',
         symbol: 'BTC/USDT:USDT',
         secType: 'CRYPTO_PERP',
         exchange: 'bybit',
@@ -224,7 +224,7 @@ describe('CcxtAccount — placeOrder notional', () => {
     })
     const result = await acc.placeOrder({
       contract: {
-        aliceId: 'bybit-BTC/USDT:USDT',
+        mayaId: 'bybit-BTC/USDT:USDT',
         symbol: 'BTC/USDT:USDT',
         secType: 'CRYPTO_PERP',
         exchange: 'bybit',

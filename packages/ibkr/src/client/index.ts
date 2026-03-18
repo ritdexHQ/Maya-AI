@@ -2,7 +2,7 @@
  * EClient — assembled from base + method mixins.
  *
  * Usage:
- *   import { EClient } from '@traderalice/ibkr'
+ *   import { EClient } from '@maya-ai/ibkr'
  *   const client = new EClient(myWrapper)
  *   await client.connect('127.0.0.1', 7497, 0)
  */

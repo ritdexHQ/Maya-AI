@@ -3,7 +3,7 @@
  *
  * Direct implementation against ccxt unified API. No SymbolMapper —
  * contract resolution searches exchange.markets on demand.
- * aliceId format: "{exchange}-{market.id}" (e.g. "bybit-BTCUSDT").
+ * mayaId format: "{exchange}-{market.id}" (e.g. "bybit-BTCUSDT").
  */
 
 import ccxt from 'ccxt'
@@ -350,15 +350,15 @@ export class CcxtAccount implements ITradingAccount {
 
     const positions = await this.getPositions()
     const symbol = contract.symbol?.toUpperCase()
-    const aliceId = contract.aliceId
+    const mayaId = contract.mayaId
 
     const pos = positions.find(p =>
-      (aliceId && p.contract.aliceId === aliceId) ||
+      (mayaId && p.contract.mayaId === mayaId) ||
       (symbol && p.contract.symbol === symbol),
     )
 
     if (!pos) {
-      return { success: false, error: `No open position for ${aliceId ?? symbol ?? 'unknown'}` }
+      return { success: false, error: `No open position for ${mayaId ?? symbol ?? 'unknown'}` }
     }
 
     return this.placeOrder({

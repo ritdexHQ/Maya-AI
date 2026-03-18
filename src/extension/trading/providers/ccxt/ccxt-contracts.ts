@@ -37,11 +37,11 @@ export function mapOrderStatus(status: string | undefined): Order['status'] {
 
 /**
  * Convert a CcxtMarket to a Contract.
- * aliceId = "{exchangeName}-{market.id}"
+ * mayaId = "{exchangeName}-{market.id}"
  */
 export function marketToContract(market: CcxtMarket, exchangeName: string): Contract {
   return {
-    aliceId: `${exchangeName}-${market.id}`,
+    mayaId: `${exchangeName}-${market.id}`,
     symbol: market.base,
     secType: ccxtTypeToSecType(market.type),
     exchange: exchangeName,
@@ -51,30 +51,30 @@ export function marketToContract(market: CcxtMarket, exchangeName: string): Cont
   }
 }
 
-/** Parse aliceId → raw nativeId (market.id) part. */
-export function aliceIdToCcxt(aliceId: string, exchangeName: string): string | null {
+/** Parse mayaId → raw nativeId (market.id) part. */
+export function mayaIdToCcxt(mayaId: string, exchangeName: string): string | null {
   const prefix = `${exchangeName}-`
-  if (!aliceId.startsWith(prefix)) return null
-  return aliceId.slice(prefix.length)
+  if (!mayaId.startsWith(prefix)) return null
+  return mayaId.slice(prefix.length)
 }
 
 /**
  * Resolve a Contract to a CCXT symbol for API calls.
- * Tries: aliceId → localSymbol → symbol as CCXT key → search by base+secType.
+ * Tries: mayaId → localSymbol → symbol as CCXT key → search by base+secType.
  */
 export function contractToCcxt(
   contract: Contract,
   markets: Record<string, CcxtMarket>,
   exchangeName: string,
 ): string | null {
-  // 1. aliceId → market.id → look up in markets
-  if (contract.aliceId) {
-    const ccxtSymbol = aliceIdToCcxt(contract.aliceId, exchangeName)
+  // 1. mayaId → market.id → look up in markets
+  if (contract.mayaId) {
+    const ccxtSymbol = mayaIdToCcxt(contract.mayaId, exchangeName)
     if (ccxtSymbol && markets[ccxtSymbol]) return ccxtSymbol
-    // aliceId uses market.id, but markets are indexed by ccxt symbol
+    // mayaId uses market.id, but markets are indexed by ccxt symbol
     // search by market.id
     for (const m of Object.values(markets)) {
-      if (`${exchangeName}-${m.id}` === contract.aliceId) return m.symbol
+      if (`${exchangeName}-${m.id}` === contract.mayaId) return m.symbol
     }
     return null
   }

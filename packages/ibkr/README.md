@@ -1,4 +1,4 @@
-# @traderalice/ibkr
+# @maya-ai/ibkr
 
 TypeScript port of the official IBKR TWS API v10.44.01.
 
@@ -7,7 +7,7 @@ Translated from the [official Python client](https://interactivebrokers.github.i
 ## Quick Start
 
 ```typescript
-import { EClient, DefaultEWrapper, Contract } from '@traderalice/ibkr'
+import { EClient, DefaultEWrapper, Contract } from '@maya-ai/ibkr'
 
 class MyWrapper extends DefaultEWrapper {
   currentTime(time: number) {

@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
-/* GitHub Dark theme palette */
+/* Light theme palette */
 @theme {
-  --color-bg: #0d1117;
-  --color-bg-secondary: #161b22;
-  --color-bg-tertiary: #21262d;
-  --color-border: #30363d;
-  --color-text: #e6edf3;
-  --color-text-muted: #8b949e;
-  --color-accent: #58a6ff;
-  --color-accent-dim: rgba(31, 111, 235, 0.2);
-  --color-user-bubble: #1f6feb;
-  --color-assistant-bubble: #161b22;
-  --color-notification-bg: #2d1f00;
-  --color-notification-border: #d29922;
-  --color-green: #3fb950;
-  --color-red: #f85149;
+  --color-bg: #f7f9fc;
+  --color-bg-secondary: #ffffff;
+  --color-bg-tertiary: #eef2f7;
+  --color-border: #d8dee8;
+  --color-text: #1f2937;
+  --color-text-muted: #6b7280;
+  --color-accent: #2563eb;
+  --color-accent-dim: rgba(37, 99, 235, 0.14);
+  --color-user-bubble: #21e935;
+  --color-assistant-bubble: #ffffff;
+  --color-notification-bg: #fff6e8;
+  --color-notification-border: #f59e0b;
+  --color-green: #16a34a;
+  --color-red: #dc2626;
   --color-purple: #a78bfa;
   --color-purple-dim: rgba(139, 92, 246, 0.2);
 
@@ -216,7 +216,7 @@ body,
 }
 .code-block-wrapper .code-copy-btn:hover {
   color: var(--color-text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(15, 23, 42, 0.07);
 }
 .code-block-wrapper .code-copy-btn.copied {
   color: var(--color-green);

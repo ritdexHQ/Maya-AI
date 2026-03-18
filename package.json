@@ -1,14 +1,14 @@
 {
-  "name": "open-alice",
+  "name": "maya-ai",
   "version": "0.9.0-beta.5",
   "description": "File-based trading agent engine",
   "type": "module",
   "scripts": {
     "dev": "tsx src/main.ts",
-    "dev:ui": "pnpm --filter open-alice-ui dev",
+    "dev:ui": "pnpm --filter maya-ai-ui dev",
     "predev": "pnpm --filter opentypebb build",
     "build": "pnpm --filter opentypebb build && pnpm build:ui && pnpm build:backend",
-    "build:ui": "pnpm --filter open-alice-ui build",
+    "build:ui": "pnpm --filter maya-ai-ui build",
     "build:backend": "tsup src/main.ts --format esm --dts",
     "start": "node dist/main.js",
     "test": "vitest run",
@@ -21,13 +21,13 @@
     "securities",
     "file-driven"
   ],
-  "author": "Open Alice Contributors",
+  "author": "Maya AI Contributors",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TraderAlice/OpenAlice.git"
+    "url": "git+https://github.com/MayaAI/MayaAI.git"
   },
-  "homepage": "https://traderalice.com",
+  "homepage": "https://maya-ai.com",
   "packageManager": "pnpm@10.29.2",
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.44",
@@ -39,7 +39,7 @@
     "@hono/node-server": "^1.19.11",
     "@modelcontextprotocol/sdk": "^1.26.0",
     "@sinclair/typebox": "0.34.48",
-    "@traderalice/opentypebb": "workspace:*",
+    "@maya-ai/opentypebb": "workspace:*",
     "ai": "^6.0.86",
     "ajv": "^8.18.0",
     "ccxt": "^4.5.38",

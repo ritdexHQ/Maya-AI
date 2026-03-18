@@ -38,11 +38,11 @@ describe('createOperationDispatcher', () => {
       expect(result.success).toBe(true)
     })
 
-    it('passes aliceId and extra contract fields', async () => {
+    it('passes mayaId and extra contract fields', async () => {
       const op: Operation = {
         action: 'placeOrder',
         params: {
-          aliceId: 'alpaca-AAPL',
+          mayaId: 'alpaca-AAPL',
           symbol: 'AAPL',
           secType: 'STK',
           currency: 'USD',
@@ -57,7 +57,7 @@ describe('createOperationDispatcher', () => {
       await dispatch(op)
 
       const call = account.placeOrder.mock.calls[0][0]
-      expect(call.contract.aliceId).toBe('alpaca-AAPL')
+      expect(call.contract.mayaId).toBe('alpaca-AAPL')
       expect(call.contract.secType).toBe('STK')
       expect(call.contract.currency).toBe('USD')
       expect(call.contract.exchange).toBe('NASDAQ')

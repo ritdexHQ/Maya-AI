@@ -389,7 +389,7 @@ function MarketDataZone({ openbb, enabled, onToggle, onChange, onChangeImmediate
           <div className="flex-1">
             <p className="text-[13px] text-text">Expose OpenBB HTTP API</p>
             <p className="text-[11px] text-text-muted mt-0.5">
-              Start an OpenBB-compatible HTTP server at Alice startup. Other services can connect to{' '}
+              Start an OpenBB-compatible HTTP server at Maya startup. Other services can connect to{' '}
               <span className="font-mono text-[10px]">http://localhost:{apiServer.port}</span>.
             </p>
             {apiServer.enabled && (
